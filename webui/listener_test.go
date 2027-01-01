@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -54,12 +55,15 @@ func TestWebServerRebind(t *testing.T) {
 	}
 	expectServed(t, second, true)
 	expectServed(t, "[::1]:"+port, true)
-	// All addresses with the same port, and back.
-	if err := web.Rebind(port); err != nil {
-		t.Fatal(err)
+	// All addresses with the same port, and back. Left out on Windows: its
+	// firewall asks for a permission at every run of a test that does this.
+	if runtime.GOOS != "windows" {
+		if err := web.Rebind(port); err != nil {
+			t.Fatal(err)
+		}
+		expectServed(t, second, true)
+		expectServed(t, "[::1]:"+port, true)
 	}
-	expectServed(t, second, true)
-	expectServed(t, "[::1]:"+port, true)
 	if err := web.Rebind(second); err != nil {
 		t.Fatal(err)
 	}
