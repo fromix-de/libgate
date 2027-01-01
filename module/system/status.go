@@ -12,7 +12,7 @@ import (
 )
 
 // tasks names what the services of the appliance do (system.task_*).
-var tasks = []string{"cron", "dhcpleased", "ntpd", "patchgate", "pflogd", "resolvd", "slaacd", "smtpd", "snmpd", "sndiod", "squid", "sshd", "sysloggate", "syslogd", "unbound"}
+var tasks = []string{"cron", "dhcpleased", "ntpd", "patchgate", "pflogd", "resolvd", "slaacd", "smtpd", "snmpd", "sndiod", "squid", "sshd", "sysloggate", "sysloggate_ng", "syslogd", "unbound"}
 
 // instance is the number of an instance such as unbound_1.
 var instance = regexp.MustCompile(`_\d+$`)

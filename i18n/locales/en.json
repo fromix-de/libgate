@@ -1240,7 +1240,7 @@
   "system.task_squid": "Proxy",
   "system.task_sshd": "Remote access with SSH",
   "system.task_sysloggate": "Web interface and log analysis",
-  "system.task_syslog-ng": "Reception and forwarding of logs",
+  "system.task_sysloggate_ng": "Reception and forwarding of logs",
   "system.task_syslogd": "System log",
   "system.task_unbound": "DNS resolution",
   "settings.certificates": "Certificates: %d",

@@ -1240,7 +1240,7 @@
   "system.task_squid": "Proxy",
   "system.task_sshd": "Fernzugang über SSH",
   "system.task_sysloggate": "Weboberfläche und Protokollauswertung",
-  "system.task_syslog-ng": "Empfang und Weiterleitung der Protokolle",
+  "system.task_sysloggate_ng": "Empfang und Weiterleitung der Protokolle",
   "system.task_syslogd": "Systemprotokoll",
   "system.task_unbound": "DNS-Auflösung",
   "settings.certificates": "Zertifikate: %d",
