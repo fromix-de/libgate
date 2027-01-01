@@ -1,0 +1,14 @@
+{{define "content"}}
+<p class="lead">{{.L.T "overview.lead"}}</p>
+{{range .Data}}{{if .Tiles}}
+<section class="tile-group" aria-labelledby="tiles-{{.LabelKey}}">
+  <h2 id="tiles-{{.LabelKey}}">{{$.L.T .LabelKey}}</h2>
+  <ul class="tiles">
+    {{range .Tiles}}<li><a class="tile{{with .Status}} tile-{{.}}{{end}}" href="{{.Path}}">
+      <span class="tile-head"><span class="tile-title">{{$.L.T .TitleKey}}</span>{{with .StatusKey}}<span class="badge">{{$.L.T .}}</span>{{end}}</span>
+      {{range .Lines}}<span class="tile-line">{{.}}</span>{{end}}
+    </a></li>{{end}}
+  </ul>
+</section>
+{{end}}{{end}}
+{{end}}

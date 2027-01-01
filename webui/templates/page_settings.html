@@ -1,0 +1,366 @@
+{{define "content"}}
+{{$d := .Data}}
+{{$v := $d.Values}}
+{{with $d.Notice}}<div class="flash" role="status">{{.}}</div>{{end}}
+{{with $d.Failure}}<div class="flash error" role="alert">{{.}}</div>{{end}}
+{{with $d.Error}}<div class="flash error" role="alert">{{$.L.T "settings.invalid"}} <span class="mono">{{.}}</span></div>{{end}}
+
+{{if eq $d.Tab "approvals"}}
+<form method="post" action="/settings/approvals" class="card" data-draft>{{template "csrf" .}}<input type="hidden" name="_draft" value="1"><input type="hidden" name="_title" value="{{.L.T "settings.tab.approvals"}}">
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      {{if $d.AutoCreateHosts}}<tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.section.hosts"}}</th></tr>
+      <tr><th scope="row"><label for="auto_create">{{.L.T "settings.auto_create_short"}}</label><span class="note">{{.L.T "settings.auto_create"}}</span></th>
+        <td><input type="checkbox" id="auto_create" name="auto_create" value="1"{{if $v.Clients.AutoCreate}} checked{{end}}></td></tr>
+      </tbody><tbody>{{end}}<tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.section.ttl"}}<span class="note">{{.L.T "settings.approvals_hint"}}</span></th></tr>
+      <tr><th scope="row"><label for="ttl_choices">{{.L.T "settings.ttl_choices"}}</label><span class="note">{{.L.T "settings.duration_hint"}}</span></th>
+        <td><input type="text" id="ttl_choices" name="ttl_choices" value="{{$d.TTLText}}" maxlength="200" class="mono" spellcheck="false"></td></tr>
+      <tr><th scope="row"><label for="default_ttl">{{.L.T "settings.default_ttl"}}</label><span class="note">{{.L.T "settings.note.default_ttl"}}</span></th>
+        <td><input type="text" id="default_ttl" name="default_ttl" value="{{$d.Default}}" maxlength="20" class="mono num" spellcheck="false" required></td></tr>
+    </tbody>
+  </table>
+  <details class="advanced">{{.Advanced}}
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.section.hosts"}}<span class="note">{{.L.T "settings.dns_hint"}}</span></th></tr>
+      <tr><th scope="row"><label for="dns_resolver">{{.L.T "settings.dns_resolver"}}</label><span class="note">{{.L.T "settings.note.dns_resolver"}}</span></th>
+        <td><span class="field"><input type="text" id="dns_resolver" data-default="{{$d.DefaultDNSHost}}" name="dns_resolver" value="{{$d.DNSHost}}" maxlength="64" placeholder="127.0.0.1" class="mono" spellcheck="false" autocomplete="off" required>
+          <span aria-hidden="true">:</span> <input type="number" name="dns_port" data-default="{{$d.DefaultDNSPort}}" value="{{$d.DNSPort}}" min="1" max="65535" step="1" inputmode="numeric" required class="num port" aria-label="{{.L.T "settings.port"}}"></span></td></tr>
+      </tbody><tbody><tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.section.ttl"}}</th></tr>
+      <tr><th scope="row"><label for="max_custom_ttl">{{.L.T "settings.max_custom_ttl"}}</label><span class="note">{{.L.T "settings.note.max_custom_ttl"}}</span></th>
+        <td><input type="text" id="max_custom_ttl" data-default="{{$d.DefaultMaxCustom}}" name="max_custom_ttl" value="{{$d.MaxCustom}}" maxlength="20" class="mono num" spellcheck="false" required></td></tr>
+    </tbody>
+  </table>
+  </details>
+  {{template "savebar" .}}
+</form>
+
+{{else if eq $d.Tab "display"}}
+<form method="post" action="/settings/display" class="card" data-draft>{{template "csrf" .}}<input type="hidden" name="_draft" value="1"><input type="hidden" name="_title" value="{{.L.T "settings.tab.display"}}">
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr><th scope="row"><label for="default_language">{{.L.T "settings.default_language"}}</label><span class="note">{{.L.T "settings.note.default_language"}}</span></th>
+        <td><select id="default_language" name="default_language">{{range $d.Languages}}<option value="{{.}}"{{if eq . $v.UI.DefaultLanguage}} selected{{end}}>{{langname .}}</option>{{end}}</select></td></tr>
+      <tr><th scope="row"><label for="timezone">{{.L.T "settings.timezone"}}</label><span class="note">{{.L.T "settings.note.timezone"}}</span></th>
+        <td>{{.ZoneSelect "timezone" $v.UI.Timezone true}}</td></tr>
+    </tbody>
+  </table>
+  <details class="advanced">{{.Advanced}}
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr><th scope="row"><label for="page_size">{{.L.T "settings.page_size"}}</label><span class="note">{{.L.T "settings.note.page_size"}}</span></th>
+        <td><input type="number" id="page_size" data-default="{{$d.Defaults.UI.PageSize}}" name="page_size" value="{{$v.UI.PageSize}}" min="1" step="1" inputmode="numeric" required class="num"> <span class="unit">{{.L.T "unit.entries"}}</span></td></tr>
+      <tr><th scope="row"><label for="live_rows">{{.L.T "settings.live_rows"}}</label><span class="note">{{.L.T "settings.note.live_rows"}}</span></th>
+        <td><input type="number" id="live_rows" data-default="{{$d.Defaults.UI.LiveRows}}" name="live_rows" value="{{$v.UI.LiveRows}}" min="1" step="1" inputmode="numeric" required class="num"> <span class="unit">{{.L.T "unit.rows"}}</span></td></tr>
+      <tr><th scope="row"><label for="product_footer">{{.L.T "settings.product_footer"}}</label><span class="note">{{.L.T "settings.note.product_footer"}}</span></th>
+        <td><input type="text" id="product_footer" data-default="{{$d.Defaults.Product.Footer}}" name="product_footer" value="{{$v.Product.Footer}}" maxlength="200"></td></tr>
+    </tbody>
+  </table>
+  </details>
+  {{template "savebar" .}}
+</form>
+
+{{else if eq $d.Tab "directory"}}
+{{$c := $v.Directory}}
+<form method="post" action="/settings/directory" class="card" data-draft>{{template "csrf" .}}<input type="hidden" name="_draft" value="1"><input type="hidden" name="_title" value="{{.L.T "settings.tab.directory"}}">
+  <p class="hint info">{{.L.T "directory.intro"}}</p>
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "directory.section.service"}}</th></tr>
+      <tr><th scope="row"><label for="directory_enabled">{{.L.T "directory.enabled"}}</label></th>
+        <td><input type="checkbox" id="directory_enabled" name="enabled" value="1"{{if $c.Enabled}} checked{{end}}></td></tr>
+      <tr><th scope="row"><label for="directory_kind">{{.L.T "directory.kind"}}</label></th>
+        <td><select id="directory_kind" name="kind">{{range $d.DirectoryKinds}}<option value="{{.}}"{{if eq . $c.Kind}} selected{{end}}>{{$.L.T (printf "directory.kind.%s" .)}}</option>{{end}}</select></td></tr>
+      <tr><th scope="row"><label for="directory_servers">{{.L.T "directory.servers"}}</label><span class="note">{{.L.T "directory.note.servers"}}</span></th>
+        <td><input type="text" id="directory_servers" name="servers" value="{{$d.DirectoryServers}}" maxlength="1400" class="mono" spellcheck="false" autocomplete="off" placeholder="dc1.example.org, dc2.example.org"></td></tr>
+      <tr data-when="kind=ad"><th scope="row"><label for="directory_domain">{{.L.T "directory.domain"}}</label><span class="note">{{.L.T "directory.note.domain"}}</span></th>
+        <td><input type="text" id="directory_domain" name="domain" value="{{$c.Domain}}" maxlength="253" class="mono" spellcheck="false" autocomplete="off" placeholder="example.org"></td></tr>
+      <tr data-when="kind=ldap"><th scope="row"><label for="directory_user_dn">{{.L.T "directory.user_dn"}}</label><span class="note">{{.L.T "directory.note.user_dn"}}</span></th>
+        <td><input type="text" id="directory_user_dn" name="user_dn" value="{{$c.UserDN}}" maxlength="500" class="mono" spellcheck="false" autocomplete="off" placeholder="uid={user},ou=people,dc=example,dc=org"></td></tr>
+      <tr><th scope="row"><label for="directory_ca">{{.L.T "directory.ca"}}</label><span class="note">{{.L.T "directory.note.ca"}}</span></th>
+        <td><textarea id="directory_ca" name="ca" rows="6" maxlength="65536" class="mono" spellcheck="false">{{$c.CA}}</textarea>
+          <label class="button file-button" hidden data-file-for="ca">{{.L.T "directory.ca_file"}}<input type="file" accept=".pem,.crt,.cer" class="visually-hidden"></label>
+          {{range $c.Authorities}}<span class="sub">{{$.L.T "directory.ca_until" .Subject (datetime .NotAfter)}}</span>{{end}}</td></tr>
+    </tbody><tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "directory.section.groups"}}<span class="note">{{.L.T "directory.note.groups"}}</span></th></tr>
+      {{range $c.Groups}}<tr><th scope="row"><label for="directory_{{.Field}}">{{$.L.T (printf "directory.%s" .Field)}}</label></th>
+        <td><input type="text" id="directory_{{.Field}}" name="{{.Field}}" value="{{.DN}}" maxlength="500" class="mono" spellcheck="false" autocomplete="off" placeholder="CN=gate-{{.Role}},OU=groups,DC=example,DC=org"></td></tr>
+      {{end}}    </tbody>
+  </table>
+  {{template "savebar" .}}
+</form>
+{{if $d.DirectoryActive}}<form class="card" method="post" action="/settings/directory/test">{{template "csrf" .}}
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "directory.test"}}<span class="note">{{.L.T "directory.note.test"}}</span></th></tr>
+      <tr><th scope="row"><label for="test_username">{{.L.T "user.username"}}</label></th>
+        <td><input type="text" id="test_username" name="username" required maxlength="64" class="mono" spellcheck="false" autocomplete="off"></td></tr>
+      <tr><th scope="row"><label for="test_password">{{.L.T "user.password"}}</label></th>
+        <td><input type="password" id="test_password" name="password" required autocomplete="off"></td></tr>
+    </tbody>
+  </table>
+  <div class="save-bar"><button>{{.L.T "directory.test_run"}}</button></div>
+</form>{{end}}
+
+{{else if eq $d.Tab "retention"}}
+<form method="post" action="/settings/retention" class="card" data-draft>{{template "csrf" .}}<input type="hidden" name="_draft" value="1"><input type="hidden" name="_title" value="{{.L.T "settings.tab.retention"}}">
+  <p class="hint info">{{.L.T "settings.retention_hint"}}</p>
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr><th scope="row"><label for="log_days">{{.L.T "settings.log_days"}}</label><span class="note">{{.L.T "settings.note.log_days"}}</span></th>
+        <td><input type="number" id="log_days" name="log_days" value="{{$v.Retention.LogDays}}" min="1" step="1" inputmode="numeric" required class="num"> <span class="unit">{{.L.T "unit.days"}}</span></td></tr>
+      <tr><th scope="row"><label for="stats_days">{{.L.T "settings.stats_days"}}</label><span class="note">{{.L.T "settings.note.stats_days"}}</span></th>
+        <td><input type="number" id="stats_days" name="stats_days" value="{{$v.Retention.StatsDays}}" min="1" step="1" inputmode="numeric" required class="num"> <span class="unit">{{.L.T "unit.days"}}</span></td></tr>
+      <tr><th scope="row"><label for="audit_days">{{.L.T "settings.audit_days"}}</label><span class="note">{{.L.T "settings.note.audit_days"}}</span></th>
+        <td><input type="number" id="audit_days" name="audit_days" value="{{$v.Retention.AuditDays}}" min="0" step="1" inputmode="numeric" required class="num"> <span class="unit">{{.L.T "unit.days"}}</span></td></tr>
+    </tbody>
+  </table>
+  {{template "savebar" .}}
+</form>
+
+{{else if eq $d.Tab "web"}}
+<form method="post" action="/settings/web" class="card" data-draft>{{template "csrf" .}}<input type="hidden" name="_draft" value="1"><input type="hidden" name="_title" value="{{.L.T "settings.tab.web"}}">
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.section.web"}}</th></tr>
+      <tr><th scope="row"><label for="web_listen">{{.L.T "settings.web_listen"}}</label><span class="note">{{.L.T "settings.note.web_listen"}}</span></th>
+        <td><input type="text" id="web_listen" name="web_listen" value="{{$v.Web.Listen}}" maxlength="100" placeholder="8443" class="mono" spellcheck="false" autocomplete="off" required></td></tr>
+      <tr><th scope="row">{{.L.T "settings.web_protocol"}}<span class="note">{{.L.T "settings.note.web_protocol"}}</span></th>
+        <td>{{if $d.WebTLS}}HTTPS <span class="sub mono">{{$d.WebCertFile}}</span>{{else}}HTTP <span class="sub">{{.L.T "settings.web_plain"}}</span>{{end}}</td></tr>
+    </tbody>
+  </table>
+  {{template "savebar" .}}
+</form>
+{{with $d.WebCert}}{{template "webcert" $}}{{end}}
+
+{{else if eq $d.Tab "notifications"}}
+{{$n := $v.Notify}}
+{{if $d.TestSent}}<div class="flash" role="status">{{.L.T "notify.test_sent" $d.Recipients}}</div>{{end}}
+{{with $d.TestError}}<div class="flash error" role="alert">{{$.L.T "notify.test_failed"}} <span class="mono">{{.}}</span></div>{{end}}
+<form method="post" action="/settings/notifications" class="card" data-draft>{{template "csrf" .}}<input type="hidden" name="_draft" value="1"><input type="hidden" name="_title" value="{{.L.T "settings.tab.notifications"}}">
+  <p class="hint info">{{.L.T "notify.intro" $d.SMTP}}</p>
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "notify.section.delivery"}}</th></tr>
+      <tr><th scope="row"><label for="notify_enabled">{{.L.T "notify.enabled"}}</label></th>
+        <td><input type="checkbox" id="notify_enabled" name="enabled" value="1"{{if $n.Enabled}} checked{{end}}></td></tr>
+      <tr><th scope="row"><label for="notify_immediate">{{.L.T "notify.immediate"}}</label><span class="note">{{.L.T "notify.immediate_hint"}}</span></th>
+        <td><input type="checkbox" id="notify_immediate" name="immediate" value="1" data-default="1"{{if $n.Immediate}} checked{{end}}></td></tr>
+      <tr><th scope="row"><label for="recipients">{{.L.T "notify.recipients"}}</label><span class="note">{{.L.T "notify.recipients_hint"}}</span></th>
+        <td><input type="text" id="recipients" name="recipients" value="{{$d.Recipients}}" maxlength="2000" class="mono" spellcheck="false" autocomplete="off" placeholder="it@example.org, soc@example.org"></td></tr>
+      <tr><th scope="row"><label for="time">{{.L.T "notify.time"}}</label><span class="note">{{.L.T "notify.time_hint" $v.UI.Timezone}}</span></th>
+        <td><input type="time" id="time" name="time" value="{{$n.Time}}" required></td></tr>
+
+      </tbody><tbody><tr class="group"><th colspan="2" scope="colgroup">{{.L.T "notify.events"}}<span class="note">{{.L.T "notify.events_hint"}}</span></th></tr>
+      {{range $d.NotifyGroups}}
+      <tr class="subgroup"><th colspan="2" scope="colgroup"><span class="subgroup-head">{{$.L.T .Heading}}<span class="buttons" hidden data-check-all><button type="button" class="link" data-check="1">{{$.L.T "notify.all_on"}}</button> <button type="button" class="link" data-check="">{{$.L.T "notify.all_off"}}</button></span></span></th></tr>
+      <tr><td colspan="2"><fieldset class="check-grid"><legend class="visually-hidden">{{$.L.T .Heading}}</legend>
+        {{range .Events}}<label class="choice" for="event-{{.Key}}"><input type="checkbox" id="event-{{.Key}}" name="event" value="{{.Key}}"{{if $n.Selected .Key}} checked{{end}}> {{$.L.T .Label}}</label>{{end}}
+      </fieldset></td></tr>
+      {{end}}
+    </tbody>
+  </table>
+  <details class="advanced"{{if $d.Preview}} open{{end}}>{{.Advanced}}
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "notify.section.delivery"}}</th></tr>
+      <tr><th scope="row"><label for="sender">{{.L.T "notify.sender"}}</label><span class="note">{{.L.T "notify.sender_hint" $d.DefaultSender}}</span></th>
+        <td><input type="email" id="sender" data-default="" name="sender" value="{{$n.Sender}}" maxlength="254" class="mono" spellcheck="false" placeholder="{{$d.DefaultSender}}"></td></tr>
+      </tbody><tbody><tr class="group"><th colspan="2" scope="colgroup">{{.L.T "notify.text"}}</th></tr>
+      <tr><th scope="row"><label for="subject">{{.L.T "notify.subject"}}</label></th>
+        <td><input type="text" id="subject" data-default="{{$d.DefaultSubject}}" name="subject" value="{{$d.NotifySubject}}" maxlength="200"></td></tr>
+      <tr><th scope="row"><label for="body">{{.L.T "notify.body"}}</label><span class="note">{{.L.T "notify.placeholders_hint"}}</span></th>
+        <td><textarea id="body" data-default="{{$d.DefaultBody}}" name="body" rows="10" maxlength="10000" class="mono" spellcheck="false">{{$d.NotifyBody}}</textarea></td></tr>
+      <tr><th scope="row">{{.L.T "notify.placeholders"}}</th>
+        <td><dl class="placeholders">{{range $d.Placeholders}}<dt>{{printf "{%s}" .}}</dt><dd>{{$.L.T (printf "notify.placeholder.%s" .)}}</dd>{{end}}</dl></td></tr>
+    </tbody>
+  </table>
+  {{/* Actions on the current form; they stay visible when the page header
+       takes over saving (app.js pageSave hides the save bar). */}}
+  <p class="buttons form-actions">
+    <button formaction="/settings/notifications/preview#preview" formnovalidate>{{.L.T "notify.preview"}}</button>
+    <button formaction="/settings/notifications/test">{{.L.T "notify.send_test"}}</button>
+    <button formaction="/settings/notifications/reset" formnovalidate data-confirm="{{.L.T "notify.confirm_reset"}}">{{.L.T "notify.reset"}}</button>
+  </p>
+  {{with $d.Preview}}
+  <section class="stack form-preview" id="preview">
+    <h3>{{$.L.T "notify.preview_heading"}}</h3>
+    <p class="hint">{{$.L.T "notify.preview_hint"}}</p>
+    <dl class="facts"><dt>{{$.L.T "notify.subject"}}</dt><dd>{{.Subject}}</dd></dl>
+    <pre class="file">{{.Body}}</pre>
+  </section>
+  {{end}}
+  </details>
+  {{template "savebar" .}}
+</form>
+
+{{else if eq $d.Tab "backup"}}
+{{$b := $v.Backup}}
+{{with $d.BackupError}}<div class="flash error" role="alert">{{$.L.T "backup.failed"}} <span class="mono">{{.}}</span></div>{{end}}
+<form method="post" action="/settings/backup/schedule" class="card" data-draft>{{template "csrf" .}}<input type="hidden" name="_draft" value="1"><input type="hidden" name="_title" value="{{.L.T "backup.nightly"}}">
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "backup.nightly"}}<span class="note">{{.L.T "backup.nightly_hint"}}</span></th></tr>
+      <tr><th scope="row"><label for="backup_enabled">{{.L.T "backup.enabled"}}</label></th>
+        <td><input type="checkbox" id="backup_enabled" name="enabled" value="1"{{if $b.Enabled}} checked{{end}}></td></tr>
+      <tr><th scope="row"><label for="backup_time">{{.L.T "backup.time"}}</label><span class="note">{{.L.T "backup.time_hint" $v.UI.Timezone}}</span></th>
+        <td><input type="time" id="backup_time" name="time" value="{{$b.Time}}" required></td></tr>
+    </tbody>
+  </table>
+  <details class="advanced">{{.Advanced}}
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr><th scope="row"><label for="backup_keep">{{.L.T "backup.keep"}}</label><span class="note">{{.L.T "backup.keep_hint"}}</span></th>
+        <td><input type="number" id="backup_keep" data-default="{{$d.Defaults.Backup.Keep}}" name="keep" value="{{$b.Keep}}" min="1" max="{{$d.BackupKeepMax}}" required class="num"> <span class="unit">{{.L.T "unit.backups"}}</span></td></tr>
+      <tr><th scope="row">{{.L.T "backup.directory"}}<span class="note">{{.L.T "backup.directory_hint"}}</span></th>
+        <td class="mono">{{$d.BackupDir}}</td></tr>
+    </tbody>
+  </table>
+  </details>
+  {{template "savebar" .}}
+</form>
+
+<section class="card">
+  <div class="section-head"><h2>{{.L.T "backup.stored"}}</h2></div>
+  {{with $d.BackupListError}}<p class="hint warn-text">{{$.L.T "backup.list_failed"}} <span class="mono">{{.}}</span></p>
+  {{else}}{{if $d.BackupFiles}}
+  <div class="table-wrap">
+  <table class="compact">
+    <thead><tr><th>{{.L.T "backup.col.file"}}</th><th>{{.L.T "backup.col.created"}}</th><th class="num">{{.L.T "backup.col.size"}}</th><th><span class="visually-hidden">{{.L.T "table.actions"}}</span></th></tr></thead>
+    <tbody>
+    {{range $d.BackupFiles}}
+      <tr><td class="mono">{{.Name}}</td><td class="nowrap">{{datetime .Created}}</td><td class="num nowrap">{{count $.L (kilobytes .Size)}} KB</td>
+        <td class="actions">{{if $.User.IsAdmin}}<a class="button" href="/settings/backup/files/{{.Name}}" download>{{$.L.T "backup.download"}}</a>{{end}}</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}<p class="empty">{{.L.T "backup.none"}}</p>{{end}}{{end}}
+</section>
+
+{{if .User.IsAdmin}}<form method="post" action="/settings/backup" class="card">{{template "csrf" .}}
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.backup_heading"}}<span class="note">{{.L.T "settings.backup_intro"}}</span></th></tr>
+      <tr><th scope="row" class="mono">{{$d.BackupDatabase}}</th><td>{{.L.T "settings.backup.database"}}</td></tr>
+      <tr><th scope="row" class="mono">config.yaml</th><td>{{.L.T "settings.backup.config"}}</td></tr>
+      <tr><th scope="row" class="mono">settings.yaml</th><td>{{.L.T "settings.backup.settings"}}</td></tr>
+      <tr><th scope="row" class="mono">MANIFEST.txt</th><td>{{.L.T "settings.backup.manifest"}}</td></tr>
+      </tbody><tbody><tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.backup_missing"}}</th></tr>
+      <tr><th scope="row">{{.L.T "settings.backup_key"}}</th><td>{{.L.T "settings.backup_key_hint"}}</td></tr>
+    </tbody>
+  </table>
+  <div class="save-bar">
+    <p class="hint info">{{.L.T "settings.restore_hint"}}</p>
+    <button class="primary">{{.L.T "settings.backup_download"}}</button>
+  </div>
+</form>{{else}}<p class="hint">{{.L.T "backup.admin_only"}}</p>{{end}}
+
+{{else if eq $d.Tab "file"}}
+<section class="card">
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.system_heading"}}<span class="note">{{.L.T "settings.system_hint"}}</span></th></tr>
+      {{range $d.System}}<tr><th scope="row" class="mono">{{.Key}}</th><td class="mono">{{.Value}}</td></tr>{{end}}
+    </tbody>
+  </table>
+</section>
+<details class="card expert">
+  <summary><strong>{{.L.T "settings.file_heading"}}</strong> <span class="mono hint">{{$d.Path}}</span></summary>
+  <pre class="file">{{$d.Content}}</pre>
+</details>
+
+{{else}}{{block "producttab" .}}{{end}}
+{{end}}
+{{end}}
+
+{{/* webcert shows the certificate of the web interface with the ways to
+     replace it. */}}
+{{define "webcert"}}{{$d := .Data}}{{$c := $d.WebCert}}{{$s := $c.Status}}
+<section class="card stack">
+  <div class="section-head"><h2>{{.L.T "webcert.heading"}}</h2>{{with $s.Cert}}{{if $s.SelfSigned}}<span class="badge warn">{{$.L.T "webcert.self_signed"}}</span>{{else}}<span class="badge ok">{{$.L.T "overview.cert_ok"}}</span>{{end}}{{end}}
+  <p class="hint">{{.L.T "webcert.intro"}}{{block "webcertnote" .}}{{end}}</p></div>
+  {{with $c.Error}}<div class="flash error" role="alert"><span class="mono">{{.}}</span></div>{{end}}
+  <dl class="facts">
+    <dt>{{.L.T "cert.cert_file"}}</dt><dd class="mono">{{$s.CertFile}}</dd>
+    <dt>{{.L.T "cert.key_file"}}</dt><dd class="mono">{{$s.KeyFile}}</dd>
+    {{with $s.Cert}}
+    <dt>{{$.L.T "cert.subject"}}</dt><dd class="mono">{{.Subject}}</dd>
+    <dt>{{$.L.T "cert.issuer"}}</dt><dd class="mono">{{.Issuer}}</dd>
+    <dt>{{$.L.T "webcert.names"}}</dt><dd class="mono">{{range $i, $n := $s.Names}}{{if $i}}, {{end}}{{$n}}{{end}}</dd>
+    <dt>{{$.L.T "cert.validity"}}</dt><dd>{{datetime .NotBefore}} – {{datetime .NotAfter}}</dd>
+    <dt>{{$.L.T "cert.key_type"}}</dt><dd>{{.KeyType}}</dd>
+    <dt>{{$.L.T "cert.fingerprint"}}</dt><dd class="mono url">{{.Fingerprint}}</dd>
+    {{end}}
+  </dl>
+  {{with $c.Uncovered}}<p class="hint warn-text">{{$.L.T "webcert.uncovered" .}}</p>{{end}}
+  {{if $s.SelfSigned}}<p class="hint">{{.L.T "webcert.renew_hint"}}</p>
+  <form method="post" action="/settings/web/certificate/renew">{{template "csrf" .}}<button>{{.L.T "webcert.renew"}}</button></form>{{end}}
+</section>
+<details class="advanced"{{if $s.Pending}} open{{end}}>{{.Advanced}}
+<section class="card stack">
+  <div class="section-head"><h2>{{.L.T "webcert.manual_heading"}}</h2>
+  <p class="hint">{{.L.T "webcert.manual_hint" $s.CertFile $s.KeyFile}}</p></div>
+  <form method="post" action="/settings/web/certificate/reload">{{template "csrf" .}}<button>{{.L.T "webcert.reload"}}</button></form>
+
+</section>
+<section class="card stack">
+  <div class="section-head"><h2>{{.L.T "webcert.pki_heading"}}</h2></div>
+  <ol class="steps numbered">
+    <li class="{{if $s.Pending}}done{{else}}current{{end}}">
+      <strong>{{.L.T "cert.step_csr"}}</strong>
+      {{if $s.Pending}}
+      <p>{{.L.T "cert.pending" $s.Pending.Subject $s.Pending.KeyType (datetime $s.Pending.CreatedAt)}}</p>
+      {{else}}
+      <form method="post" action="/settings/web/certificate/csr" class="inline">{{template "csrf" .}}
+        <label>{{.L.T "cert.common_name"}} <input type="text" name="common_name" maxlength="64" required value="{{$c.CommonName}}"></label>
+        <label>{{.L.T "cert.organization"}} <input type="text" name="organization" maxlength="64"></label>
+        <label>{{.L.T "webcert.names"}} <input type="text" name="names" maxlength="1000" required value="{{$c.Names}}" class="mono" spellcheck="false"></label>
+        <label>{{.L.T "cert.key_type"}}
+          <select name="key_type">{{range $d.KeyTypes}}<option value="{{.}}">{{$.L.T (printf "cert.key.%s" .)}}</option>{{end}}</select>
+        </label>
+        <button class="primary">{{.L.T "cert.create_csr"}}</button>
+      </form>
+      <p class="hint info">{{.L.T "webcert.csr_hint"}}</p>
+      {{end}}
+    </li>
+    <li class="{{if $s.Pending}}current{{end}}">
+      <strong>{{.L.T "cert.step_sign"}}</strong>
+      {{if $s.Pending}}
+      <p>{{.L.T "webcert.sign_hint"}}</p>
+      <p><a class="button" href="/settings/web/certificate/csr">{{.L.T "cert.download_csr"}}</a></p>
+      <pre class="file">{{$s.Pending.CSR}}</pre>
+      {{end}}
+    </li>
+    <li class="{{if $s.Pending}}current{{end}}">
+      <strong>{{.L.T "cert.step_install"}}</strong>
+      {{if $s.Pending}}
+      <form method="post" action="/settings/web/certificate/install" enctype="multipart/form-data" class="stack">{{template "csrf" .}}
+        <label>{{.L.T "cert.upload_file"}} <input type="file" name="certificate" accept=".pem,.crt,.cer"></label>
+        <label>{{.L.T "cert.upload_text"}} <textarea name="certificate_text" rows="6" class="mono" spellcheck="false"></textarea></label>
+        <p class="hint info">{{.L.T "webcert.install_hint"}}</p>
+        <div class="buttons"><button class="primary">{{.L.T "cert.install"}}</button></div>
+      </form>
+      <form method="post" action="/settings/web/certificate/discard" data-confirm="{{.L.T "cert.confirm_discard"}}">{{template "csrf" .}}
+        <button class="danger">{{.L.T "cert.discard"}}</button>
+      </form>
+      {{end}}
+    </li>
+  </ol>
+</section>
+</details>
+{{end}}

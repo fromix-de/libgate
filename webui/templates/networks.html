@@ -1,0 +1,15 @@
+{{/* networkgroups selects the groups of a network. It expects a Page whose
+     Data has Groups and OneGroup; Selected are the ids of the groups. */}}
+{{define "networkgroups"}}{{$d := .Page.Data}}{{$ids := .Value}}
+{{if $d.OneGroup}}
+<label>{{.Page.L.T "networks.group"}} <select name="group" required>{{range $d.Groups}}<option value="{{.ID}}"{{if contains $ids .ID}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+{{else}}
+<fieldset class="stack"><legend>{{.Page.L.T "networks.groups"}}</legend>
+  {{range $d.Groups}}<label class="choice"><input type="checkbox" name="group" value="{{.ID}}"{{if contains $ids .ID}} checked{{end}}> {{.Name}}</label>{{end}}
+</fieldset>
+{{end}}{{end}}
+
+{{define "networkapproval"}}{{$n := .Value}}{{$L := .Page.L}}
+{{- if $n.Ended}}<span class="chip warn">{{$L.T "networks.ended"}}</span>{{if not $n.Permanent}} {{datetime $n.ExpiresAt}}{{end}}
+{{- else if $n.Permanent}}{{$L.T "ttl.permanent"}}
+{{- else}}{{$L.T "networks.until" (datetime $n.ExpiresAt)}}{{end}}{{end}}

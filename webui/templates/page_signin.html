@@ -1,0 +1,37 @@
+{{define "content"}}{{end}}
+{{define "signin"}}<!DOCTYPE html>
+<html lang="{{.L.Language}}"{{with .Theme}} data-theme="{{.}}"{{end}}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.L.T .TitleKey}} – {{.Product.Name}}</title>
+<link rel="icon" href="/static/{{.Branding.Favicon}}" type="{{.Branding.FaviconType}}">
+<link rel="stylesheet" href="/static/theme.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="signin">
+<main>
+  <header>
+    {{if .HasLogo}}<span class="brand"><img src="/branding/logo" alt=""><span>{{.Product.Name}}</span></span>
+    {{else}}<span class="brand wordmark"><img src="/static/{{.Branding.Logo}}" width="{{.Branding.Width}}" height="{{.Branding.Height}}" alt="{{.Product.Name}}"></span>{{end}}
+  </header>
+  <form method="post" action="{{if .Data.Code}}/login/code{{else}}/login{{end}}">
+    <h1>{{.L.T .TitleKey}}</h1>
+    {{with .Flash}}<div class="flash{{if .Error}} error{{end}}" role="{{if .Error}}alert{{else}}status{{end}}">{{.Text}}</div>{{end}}
+    <input type="hidden" name="next" value="{{.Data.Next}}">
+    {{if .Data.Code}}
+    <p class="hint">{{.L.T "sign_in.code_hint"}}</p>
+    <label>{{.L.T "factor.code"}} <input type="text" name="code" class="code" maxlength="32" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" required autofocus></label>
+    {{else}}
+    {{if .Data.Choice}}<fieldset class="choice"><legend>{{.L.T "sign_in.account"}}</legend>
+      <label><input type="radio" name="account" value="local"{{if not .Data.Directory}} checked{{end}}> {{.L.T "sign_in.local"}}</label>
+      <label><input type="radio" name="account" value="directory"{{if .Data.Directory}} checked{{end}}> {{.L.T "user.directory"}}</label>
+    </fieldset>{{end}}
+    <label>{{.L.T "user.username"}} <input type="text" name="username" maxlength="64" autocomplete="username" autocapitalize="off" spellcheck="false" required autofocus></label>
+    <label>{{.L.T "user.password"}} <input type="password" name="password" autocomplete="current-password" required></label>
+    {{end}}
+    <button class="primary">{{.L.T "sign_in.submit"}}</button>
+  </form>
+</main>
+</body>
+</html>{{end}}

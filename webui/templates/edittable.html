@@ -1,0 +1,42 @@
+{{define "edittable"}}{{$t := .}}{{$l := .Page.L}}<div class="edit-table"{{with .ID}} id="{{.}}"{{end}}>
+<table><colgroup>{{range .Heads}}<col{{if .Width}} class="w{{.Width}}"{{end}}>{{end}}{{if .Actions}}<col>{{end}}</colgroup>
+<thead><tr>{{range .Heads}}<th scope="col">{{.Label}}</th>{{end}}{{if .Actions}}<th scope="col"><span class="visually-hidden">{{$l.T "table.actions"}}</span></th>{{end}}</tr></thead>
+{{range .Rows}}{{template "editrow" .}}{{end}}{{with .Add}}{{template "editrow" .}}{{end}}</table>
+{{if .Form}}<form method="post" action="{{.Action}}" id="{{.FormID}}" data-draft>{{template "editform" (.Values .Form)}}
+<div class="effects" hidden><div data-effects>{{with .Effect}}<p>{{.}}</p>{{end}}</div><div class="buttons"><button type="button" data-row-cancel>{{$l.T "settings.discard_unsaved"}}</button><button class="primary">{{$l.T "settings.save_draft"}}</button></div></div></form>
+{{with .Draft}}<div class="draft-line"><span class="badge drafted">{{$l.T "table.drafted"}}</span>{{template "editundo" ($t.Undo .)}}</div>{{end}}{{end}}
+{{with .Add}}<button type="button" class="add" data-row-edit="{{.FormID}}">+ {{$t.New.Verb}}</button>{{end}}
+</div>{{end}}
+
+{{define "editrow"}}{{$r := .}}{{$t := .Table}}{{$l := .Table.Page.L}}<tbody class="row{{if .Muted}} off{{end}}{{if .Removed}} removed{{end}}{{if .New}} new{{end}}{{with .Body}}{{if .Open}} unfolded{{end}}{{end}}"{{with .ID}} id="{{.}}"{{end}}>
+{{if not .New}}<tr class="show">{{range $i, $c := .Cells}}<td data-label="{{.Label}}">{{if and $t.Form .Fields}}{{template "editcontrols" .}}{{else}}{{template "editvalue" .}}{{end}}{{if and (eq $i 0) $r.Draft (not $t.Form)}}<div class="state"><span class="badge drafted">{{if $r.Removed}}{{$l.T "table.removed"}}{{else}}{{$l.T "table.drafted"}}{{end}}</span></div>{{end}}</td>{{end}}
+{{if $t.Actions}}<td class="act">{{with .Draft}}{{template "editundo" ($t.Undo .)}}{{end}}
+{{if not .Draft}}{{with .Remove}}<form method="post" action="{{$t.Target .}}"{{if not $t.Direct}} data-draft data-draft-action{{end}}{{with .Confirm}} data-confirm="{{.}}"{{end}}>{{template "editform" ($t.Values .)}}<button>{{or $r.RemoveVerb ($l.T "table.remove")}}</button></form>{{end}}{{end}}
+{{with .Do}}{{with $t.Now .}}<form method="post" action="{{.Path}}" data-reauth="{{.Question}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}">{{range .Hidden}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">{{end}}{{.Fields}}<button>{{.Verb}}</button></form>{{end}}{{end}}
+{{if and .Edit (not .Removed)}}<button type="button" data-row-edit="{{.FormID}}">{{if .Draft}}{{$l.T "action.edit"}}{{else}}{{or .Verb ($l.T "action.edit")}}{{end}}</button>{{end}}
+{{if .Body}}<button type="button" data-row-open aria-expanded="{{.Body.Open}}">{{.Verb}}</button>{{end}}</td>{{end}}</tr>{{end}}
+{{if .Body}}<tr class="edit body"><td colspan="{{$t.Columns}}"><div class="stack">{{.Content}}</div></td></tr>{{end}}
+{{if and .Edit (not .Removed)}}{{if $t.Labeled}}<tr class="edit labeled"><td colspan="{{$t.Columns}}"><div class="labeled-fields">{{range .Cells}}{{template "editlabeled" .}}{{end}}</div>{{range .Notes}}<p>{{.}}</p>{{end}}{{template "editrowform" .}}</td></tr>
+{{else}}<tr class="edit">{{range .Cells}}<td data-label="{{.Label}}">{{if .Fields}}{{template "editcontrols" .}}{{else}}{{template "editvalue" .}}{{end}}</td>{{end}}
+<td class="act">{{template "editrowform" .}}</td></tr>
+{{if .Notes}}<tr class="edit notes"><td colspan="{{$t.Columns}}">{{range .Notes}}<p>{{.}}</p>{{end}}</td></tr>{{end}}{{end}}{{end}}</tbody>
+{{end}}
+
+{{define "editrowform"}}{{$t := .Table}}{{$l := .Table.Page.L}}<form method="post" action="{{$t.Action}}" id="{{.FormID}}" data-draft{{if .Fresh}} data-draft-new{{end}}>{{template "editform" ($t.Values .Edit)}}<button type="button" data-row-cancel>{{$l.T "table.cancel"}}</button><button class="primary">{{$l.T "settings.save_draft"}}</button></form>{{end}}
+
+{{define "editvalue"}}{{if .Mark}}<span class="dot {{.Mark}}" title="{{.Title}}"><span class="visually-hidden">{{.Title}}</span></span>{{end}}{{with .Badge}}<span class="badge">{{.}}</span> {{end}}{{if .Level}}<span class="level"><meter min="0" max="100" high="85" optimum="0" value="{{.Percent}}" aria-hidden="true"></meter><span>{{.Percent}} %</span></span>{{else if .Shown}}{{if .Link}}<a href="{{.Link}}"{{if .Mono}} class="mono"{{end}}>{{.Shown}}</a>{{else}}<span{{if .Mono}} class="mono"{{end}}>{{.Shown}}</span>{{end}}{{else if .Empty}}<span class="missing">{{.Empty}}</span>{{else}}{{or .None "—"}}{{end}}{{with .Detail}}<small>{{.}}</small>{{end}}{{end}}
+
+{{define "editcontrols"}}{{$c := .}}<div class="fields">{{range .Fields}}<span class="field"{{with .When}} data-when="{{.}}"{{end}}>
+{{template "editcontrol" ($c.Control .)}}</span>
+{{if .Else}}<span class="else" data-when="{{.Unless}}">{{.Else}}</span>{{end}}{{end}}</div>{{with .Detail}}<small>{{.}}</small>{{end}}{{end}}
+
+{{define "editlabeled"}}{{$c := .}}{{range .Fields}}<div class="field{{if .Multiple}} wide{{end}}"{{with .When}} data-when="{{.}}"{{end}}>{{with $c.Control .}}{{if .Multiple}}<span class="label">{{.Label}}</span>{{else}}<label for="{{.ControlID}}">{{.Label}}</label>{{end}}{{template "editcontrol" .}}{{end}}</div>{{end}}{{end}}
+
+{{define "editcontrol"}}{{$f := .}}{{if .Multiple}}<div class="options" role="group" aria-label="{{.Label}}">{{range .Options}}<label class="choice"><input type="checkbox" name="{{$f.Name}}" value="{{.Value}}" form="{{$f.FormID}}"{{if $f.Chosen .Value}} checked{{end}}>{{.Label}}</label>{{end}}</div>
+{{else if .Options}}<select name="{{.Name}}" id="{{.ControlID}}" form="{{.FormID}}" aria-label="{{.Label}}"{{with .Together}} data-together="{{.Field}}" data-together-value="{{.Value}}" data-enter="{{.Enter}}" data-leave="{{.Leave}}"{{end}}>{{range .Options}}<option value="{{.Value}}"{{if eq .Value $f.Value}} selected{{end}}{{if .Disabled}} disabled{{end}}{{with .Effect}} data-effect="{{.}}"{{end}}>{{.Label}}</option>{{end}}</select>
+{{else}}<input type="text" name="{{.Name}}" id="{{.ControlID}}" form="{{.FormID}}" aria-label="{{.Label}}" value="{{.Value}}" class="mono" spellcheck="false"{{with .Placeholder}} placeholder="{{.}}"{{end}}{{if .MaxLength}} maxlength="{{.MaxLength}}"{{end}}{{if .Required}} required{{end}}{{with .Pattern}} pattern="{{.}}"{{end}}{{with .Hint}} title="{{.}}"{{end}}>{{end}}{{end}}
+
+{{define "editform"}}<input type="hidden" name="csrf_token" value="{{.CSRF}}">{{if not .Direct}}<input type="hidden" name="_draft" value="1"><input type="hidden" name="_title" value="{{.Title}}"><input type="hidden" name="_key" value="{{.Key}}">{{end}}
+{{range .Hidden}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">{{end}}{{end}}
+
+{{define "editundo"}}<form method="post" action="/settings/draft/{{.ID}}/delete"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="_back" value="{{.Back}}"><button>{{.Label}}</button></form>{{end}}

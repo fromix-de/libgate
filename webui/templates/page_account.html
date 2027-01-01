@@ -1,0 +1,54 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+<div class="settings-body">
+<header class="page-head"><h1>{{.L.T "account.title"}}</h1></header>
+<form class="card" method="post" action="/account">{{template "csrf" .}}
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "account.display"}}</th></tr>
+      <tr><th scope="row"><label for="account-language">{{.L.T "account.language"}}</label></th>
+        <td><select id="account-language" name="language">
+          <option value=""{{if eq .User.Language ""}} selected{{end}}>{{.L.T "account.language_default"}}</option>
+          {{range .Languages}}<option value="{{.}}"{{if eq . $.User.Language}} selected{{end}}>{{langname .}}</option>{{end}}
+        </select></td></tr>
+    </tbody>{{if not .User.Directory}}<tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "account.change_password"}}</th></tr>
+      <tr><th scope="row"><label for="account-current">{{.L.T "account.current_password"}}</label></th>
+        <td><input type="password" id="account-current" name="current_password" autocomplete="current-password"></td></tr>
+      {{if .User.SecondFactor}}<tr><th scope="row"><label for="account-code">{{.L.T "factor.code"}}</label></th>
+        <td><input type="text" id="account-code" name="_code" class="code" maxlength="32" autocomplete="one-time-code" spellcheck="false"></td></tr>{{end}}
+      <tr><th scope="row"><label for="account-new">{{.L.T "account.new_password"}}</label></th>
+        <td><input type="password" id="account-new" name="new_password" autocomplete="new-password"></td></tr>
+    </tbody>{{end}}
+  </table>
+  <div class="save-bar"><button class="primary">{{.L.T "action.save"}}</button></div>
+</form>
+<section class="card" id="second-factor">
+<div class="section-head"><h2>{{.L.T "factor.title"}}</h2></div>
+{{with .Data.Error}}<div class="flash error" role="alert">{{$.L.T .}}</div>{{end}}
+{{if .Data.Recovery}}
+<div class="flash warn" role="status"><strong>{{.L.T "factor.recovery_new"}}</strong> {{.L.T "factor.recovery_keep"}}</div>
+<ul class="recovery-codes mono">{{range .Data.Recovery}}<li>{{.}}</li>{{end}}</ul>
+<p><a class="button primary" href="/account">{{.L.T "factor.recovery_done"}}</a></p>
+{{else if .User.SecondFactor}}
+<p>{{.L.T "factor.on" (datetime .User.SecondFactorSince)}} {{.L.T "factor.recovery_left" .Data.Left}}</p>
+<div class="buttons">
+  <form method="post" action="/account/second-factor/codes" data-reauth="{{.L.T "factor.codes_question"}}">{{template "csrf" .}}{{.ReauthFields "password"}}<button>{{.L.T "factor.codes_new"}}</button></form>
+  <form method="post" action="/account/second-factor/off" data-reauth="{{.L.T "factor.off_question"}}">{{template "csrf" .}}{{.ReauthFields "password"}}<button class="danger">{{.L.T "factor.switch_off"}}</button></form>
+</div>
+{{else if .Data.Secret}}
+<p>{{.L.T "factor.scan"}}</p>
+{{with .Data.Code}}<div class="qr-frame">{{.}}</div>{{end}}
+<p>{{.L.T "factor.secret"}} <span class="mono">{{.Data.Secret}}</span></p>
+<form class="stack" method="post" action="/account/second-factor/confirm">{{template "csrf" .}}
+  <label>{{.L.T "factor.first_code"}} <input type="text" name="code" class="code" maxlength="10" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" required></label>
+  <div class="buttons"><button class="primary">{{.L.T "factor.switch_on"}}</button><button formaction="/account/second-factor/cancel" formnovalidate>{{.L.T "reauth.cancel"}}</button></div>
+</form>
+{{else}}
+<p>{{.L.T "factor.off"}} {{.L.T "factor.explain"}}</p>
+<form method="post" action="/account/second-factor/start" data-reauth="{{.L.T "factor.start_question"}}">{{template "csrf" .}}{{.ReauthFields "password"}}<button>{{.L.T "factor.start"}}</button></form>
+{{end}}
+</section>
+</div>
+{{end}}

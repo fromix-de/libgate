@@ -1,0 +1,135 @@
+{{/* watch shows the anomaly indicators with their findings. Data embeds a Watch
+     and has a TTLs field. */}}
+{{define "watch"}}{{$d := .Data}}
+  <div class="watch">
+    <div class="watch-head">
+      <h2>{{.L.T "overview.watch"}}</h2>
+      {{if .User.MayReadSettings}}<a href="/settings?tab=anomalies">{{.L.T "overview.thresholds"}}</a>{{end}}
+    </div>
+    <ul class="watch-strip">
+      {{range $d.Tiles}}
+      <li class="{{if .Alert}}alert{{else if not .Enabled}}off{{else if .Handled}}handled{{else}}ok{{end}}">
+        <details>
+          <summary>
+            <span class="lamp-name"><svg class="lamp" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4"></circle></svg>{{$.L.T (printf "anomaly.%s.title" .Key)}}</span>
+            <span class="lamp-state">{{if not .Enabled}}{{$.L.T "anomaly.off"}}{{else if .Alert}}{{$.L.T "anomaly.hosts" (len .Hosts)}}{{else if .Handled}}{{$.L.T "anomaly.handled" (len .Handled)}}{{else}}{{$.L.T "anomaly.ok"}}{{end}}</span>
+          </summary>
+          <p>{{$.L.T (printf "anomaly.%s.explain" .Key)}}</p>
+        </details>
+      </li>
+      {{end}}
+    </ul>
+  </div>
+
+  {{if $d.Alerts}}
+  <div class="watch-alerts">
+    {{range $d.Tiles}}{{if .Alert}}
+    <div class="watch-alert">
+      <h3>{{$.L.T (printf "anomaly.%s.title" .Key)}}</h3>
+      <p class="sub">{{$.L.T (printf "anomaly.%s.explain" .Key)}}</p>
+      <ul class="findings">
+        {{range .Hosts}}{{template "anomalyhost" anomalyctx $ .}}{{end}}
+      </ul>
+    </div>
+    {{end}}{{end}}
+  </div>
+  {{end}}
+  {{with $d.Handled}}
+  <details class="handled-findings">
+    <summary>{{$.L.T "anomaly.handled_list" (len .)}}</summary>
+    <ul class="findings">
+      {{range .}}{{template "anomalyhost" anomalyctx $ .}}{{end}}
+    </ul>
+  </details>
+  {{end}}
+{{end}}
+
+{{/* anomalycard shows the findings of the anomaly detection as a card of
+     the start page; .Data embeds a Watch and has TTLs. */}}
+{{define "anomalycard"}}{{$d := .Data}}
+<section class="board {{if $d.Alerts}}board-alert{{else if $d.NoData}}board-idle{{else}}board-ok{{end}}" aria-labelledby="anomaly-heading">
+  <header class="board-head">
+    <h2 id="anomaly-heading">{{.L.T "overview.anomalies"}}</h2><span class="board-sub">{{.L.T "overview.window_24h"}}</span>
+    {{if .User.MayReadSettings}}<a href="/settings?tab=anomalies">{{.L.T "overview.thresholds"}}</a>{{end}}
+  </header>
+  {{if $d.Alerts}}
+  <div class="board-body">
+    {{range $d.Tiles}}{{if .Alert}}
+    <details class="finding-group">
+      <summary><span class="fg-title">{{$.L.T (printf "anomaly.%s.title" .Key)}}</span>
+        <span class="fg-count">{{$.L.T "anomaly.hosts" (len .Hosts)}}</span></summary>
+      <p class="fg-explain">{{$.L.T (printf "anomaly.%s.explain" .Key)}}</p>
+      <ul class="findings">{{range .Hosts}}{{template "anomalyhost" anomalyctx $ .}}{{end}}</ul>
+    </details>
+    {{end}}{{end}}
+  </div>
+  {{else if $d.NoData}}
+  <div class="board-empty"><span class="ok-mark idle" aria-hidden="true"></span>
+    <div><strong>{{.L.T "overview.watch_nodata"}}</strong><small>{{.L.T "overview.watch_nodata_hint"}}</small></div></div>
+  {{else}}
+  <div class="board-empty"><span class="ok-mark" aria-hidden="true"></span>
+    <div><strong>{{.L.T "overview.watch_none"}}</strong><small>{{.L.T "overview.watch_none_hint"}}</small></div></div>
+  {{end}}
+  {{with $d.Handled}}
+  <details class="handled-findings">
+    <summary>{{$.L.T "anomaly.handled_list" (len .)}}</summary>
+    <ul class="findings">{{range .}}{{template "anomalyhost" anomalyctx $ .}}{{end}}</ul>
+  </details>
+  {{end}}
+  <footer class="board-foot">
+    {{if not $d.NoData}}{{with $d.Clear}}<span>{{$.L.T "overview.watch_clear"}} {{range $i, $k := .}}{{if $i}}, {{end}}{{$.L.T (printf "anomaly.%s.title" $k)}}{{end}}</span>{{end}}{{end}}
+    {{with $d.Off}}<span>{{$.L.T "overview.watch_off"}} {{range $i, $k := .}}{{if $i}}, {{end}}{{$.L.T (printf "anomaly.%s.title" $k)}}{{end}}</span>{{end}}
+  </footer>
+</section>
+{{end}}
+
+{{/* anomalyhost lists one flagged host with the reactions to it. It
+     expects an anomalyContext. */}}
+{{define "anomalyhost"}}{{$h := .Host}}{{$p := .Page}}{{$handled := $h.Reaction.ID}}
+<li class="finding{{if $handled}} handled{{end}}">
+  <span class="finding-text">{{if $handled}}<strong>{{$p.L.T (printf "anomaly.%s.title" $h.Indicator)}}:</strong> {{end}}{{if $h.ClientID}}<a href="/clients/{{$h.ClientID}}">{{$h.Name}}</a>{{else}}<a href="/log?client={{$h.Address}}">{{$h.Name}}</a>{{end}}{{if ne $h.Name $h.Address}} <span class="sub mono">{{$h.Address}}</span>{{end}} <span>{{$h.Text}}</span>
+    {{if $handled}}<span class="finding-state">{{if eq $h.Reaction.Kind "mute"}}{{$p.L.T "anomaly.muted_until" (datetime $h.Reaction.ExpiresAt) $h.Reaction.CreatedBy}}{{else}}{{$p.L.T "anomaly.acked_by" $h.Reaction.CreatedBy (datetime $h.Reaction.CreatedAt)}}{{end}}{{with $h.Reaction.Note}}: {{.}}{{end}}</span>{{end}}</span>
+  <details class="head-menu finding-menu">
+    <summary class="button">{{$p.L.T "anomaly.react"}}</summary>
+    <div class="head-panel">
+      {{if $p.User.MayApprove}}
+      {{if $handled}}
+      <form method="post" action="/anomalies/reactions/{{$h.Reaction.ID}}/delete">{{template "csrf" $p}}
+        <input type="hidden" name="return_to" value="/">
+        <button>{{if eq $h.Reaction.Kind "mute"}}{{$p.L.T "anomaly.unmute"}}{{else}}{{$p.L.T "anomaly.unack"}}{{end}}</button>
+      </form>
+      {{else}}
+      <form method="post" action="/anomalies/reactions" class="reaction">{{template "csrf" $p}}
+        <input type="hidden" name="return_to" value="/"><input type="hidden" name="indicator" value="{{$h.Indicator}}">
+        <input type="hidden" name="address" value="{{$h.Address}}"><input type="hidden" name="kind" value="ack">
+        <strong>{{$p.L.T "anomaly.ack"}}</strong><span class="hint small">{{$p.L.T "anomaly.ack_hint"}}</span>
+        <span class="reaction-fields"><input type="text" name="note" maxlength="200" aria-label="{{$p.L.T "ignored.note"}}" placeholder="{{$p.L.T "ignored.note"}}">
+          <button class="primary">{{$p.L.T "anomaly.ack"}}</button></span>
+      </form>
+      <form method="post" action="/anomalies/reactions" class="reaction">{{template "csrf" $p}}
+        <input type="hidden" name="return_to" value="/"><input type="hidden" name="indicator" value="{{$h.Indicator}}">
+        <input type="hidden" name="address" value="{{$h.Address}}"><input type="hidden" name="kind" value="mute">
+        <strong>{{$p.L.T "anomaly.mute"}}</strong><span class="hint small">{{$p.L.T "anomaly.mute_hint"}}</span>
+        <span class="reaction-fields"><select name="ttl" aria-label="{{$p.L.T "rule.ttl"}}">{{range $p.Data.TTLs}}{{if ne .Value "0"}}<option value="{{.Value}}">{{duration $p.L .Duration}}</option>{{end}}{{end}}</select>
+          <button>{{$p.L.T "anomaly.mute"}}</button></span>
+      </form>
+      {{end}}
+      <form method="post" action="/anomalies/reactions" class="reaction">{{template "csrf" $p}}
+        <input type="hidden" name="return_to" value="/"><input type="hidden" name="indicator" value="{{$h.Indicator}}">
+        <input type="hidden" name="address" value="{{$h.Address}}"><input type="hidden" name="kind" value="exclude">
+        <strong>{{$p.L.T "anomaly.exclude"}}</strong><span class="hint small">{{$p.L.T "anomaly.exclude_hint"}}</span>
+        <span class="reaction-fields"><select name="ttl" aria-label="{{$p.L.T "rule.ttl"}}"><option value="0">{{$p.L.T "ttl.permanent"}}</option>{{range $p.Data.TTLs}}{{if ne .Value "0"}}<option value="{{.Value}}">{{duration $p.L .Duration}}</option>{{end}}{{end}}</select>
+          <input type="text" name="note" maxlength="200" aria-label="{{$p.L.T "ignored.note"}}" placeholder="{{$p.L.T "ignored.note"}}">
+          <button>{{$p.L.T "anomaly.exclude_action"}}</button></span>
+      </form>
+      {{end}}
+      <div class="reaction-links" role="group" aria-label="{{$p.L.T "anomaly.investigate"}}">
+        <strong>{{$p.L.T "anomaly.investigate"}}</strong>
+        <a href="/log?client={{$h.Address}}">{{$p.L.T "anomaly.link_log"}}</a>
+        {{if $h.Blocks}}<a href="/log/open?client={{$h.Address}}">{{$p.L.T "anomaly.link_open"}}</a>{{end}}
+        {{if $h.ClientID}}<a href="/clients/{{$h.ClientID}}">{{$p.L.T "anomaly.link_host"}}</a>{{end}}
+      </div>
+    </div>
+  </details>
+</li>
+{{end}}

@@ -1,0 +1,184 @@
+{{define "csrf"}}<input type="hidden" name="csrf_token" value="{{.CSRF}}">{{end}}
+
+{{/* ttlfields expects a Page whose Data has a TTLs field. */}}
+{{define "ttlfields"}}
+<label>{{.L.T "rule.ttl"}}
+  <select name="ttl">
+    {{range .Data.TTLs}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{if eq .Value "0"}}{{$.L.T "ttl.permanent"}}{{else}}{{duration $.L .Duration}}{{end}}</option>{{end}}
+    <option value="custom">{{.L.T "ttl.custom"}}</option>
+  </select>
+</label>
+<label>{{.L.T "ttl.custom_amount"}}
+  <input type="number" name="custom_amount" min="1" step="1" inputmode="numeric">
+</label>
+<label>{{.L.T "ttl.custom_unit"}}
+  <select name="custom_unit">
+    <option value="m">{{.L.T "unit.minutes"}}</option>
+    <option value="h" selected>{{.L.T "unit.hours"}}</option>
+    <option value="d">{{.L.T "unit.days"}}</option>
+  </select>
+</label>
+{{end}}
+
+{{/* noheading: pages that render their own <h1> override the layout's
+heading with it. A define with an empty body would not replace the block. */}}
+{{define "noheading"}}{{end}}
+
+{{/* pagelinks leads to the other pages of a list. It expects a valuectx with
+     the Pager. */}}
+{{define "pagelinks"}}{{$L := .Page.L}}{{with .Value}}
+  {{if .Matching}}<span class="sub">{{$L.T "pager.range" .First .Last .Matching}}</span>{{end}}
+  {{with .Prev}}<a class="button" href="{{.}}" rel="prev">{{$L.T "pager.prev"}}</a>{{end}}
+  {{with .Next}}<a class="button" href="{{.}}" rel="next">{{$L.T "pager.next"}}</a>{{end}}
+{{end}}{{end}}
+
+{{/* reactionrows lists reactions to anomaly findings. It expects a
+     reactionList. */}}
+{{define "reactionrows"}}{{$p := .Page}}
+<div class="table-wrap">
+<table class="compact">
+  <thead><tr><th>{{$p.L.T "anomaly.col.indicator"}}</th>{{if .WithHost}}<th>{{$p.L.T "log.client"}}</th>{{end}}<th>{{$p.L.T "anomaly.col.reaction"}}</th><th>{{$p.L.T "ignored.note"}}</th><th>{{$p.L.T "anomaly.col.created"}}</th><th><span class="visually-hidden">{{$p.L.T "table.actions"}}</span></th></tr></thead>
+  <tbody>
+  {{range .Reactions}}
+    <tr>
+      <td>{{$p.L.T (printf "anomaly.%s.title" .Indicator)}}</td>
+      {{if $.WithHost}}<td class="mono">{{.Address}}</td>{{end}}
+      <td>{{$p.L.T (printf "anomaly.kind.%s" .Kind)}}{{if not .ExpiresAt.IsZero}} <span class="sub">{{$p.L.T "anomaly.until" (datetime .ExpiresAt)}}</span>{{end}}</td>
+      <td>{{.Note}}</td>
+      <td class="nowrap">{{datetime .CreatedAt}} <span class="sub">{{.CreatedBy}}</span></td>
+      <td class="actions">{{if $p.User.MayApprove}}<form method="post" action="/anomalies/reactions/{{.ID}}/delete">{{template "csrf" $p}}
+        <input type="hidden" name="return_to" value="{{$.ReturnTo}}"><button>{{$p.L.T "anomaly.withdraw"}}</button></form>{{end}}</td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{end}}
+
+{{/* settingsframe puts a settings page into the frame of all settings:
+     the menu on the left, the bar of the draft and the page. */}}
+{{/* settingsmenu replaces the main menu in the sidebar on all settings pages. */}}
+{{define "settingsmenu"}}
+<a class="menu-back" href="/" title="{{.L.T "settings.back"}}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M14 8H3M7.5 3.5 3 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>{{.L.T "nav.settings"}}</span><span class="visually-hidden">{{.L.T "settings.back"}}</span></a>
+<div class="settings-find" hidden data-settings-find>
+  <input type="search" class="settings-search" data-settings-search placeholder="{{.L.T "settings.search"}}" aria-label="{{.L.T "settings.search"}}" autocomplete="off" spellcheck="false">
+  <p class="settings-search-none" hidden data-settings-none role="status">{{.L.T "settings.search_none"}}</p>
+</div>
+<nav class="settings-menu" aria-label="{{.L.T "nav.settings"}}">
+  <div class="settings-changes">{{with .Settings.Changes}}<a href="{{.Path}}" data-search="{{.Search}}"{{if .Active}} class="active" aria-current="page"{{end}}><span>{{$.L.T .LabelKey}}</span>{{if .Count}}<span class="nav-badge {{if $.Settings.Waiting.IsZero}}soon{{else}}act{{end}}"><span class="visually-hidden">{{$.L.T (or (and $.Settings.Waiting.IsZero "nav.badge.soon") "nav.badge.act")}}</span>{{.Count}}</span>{{end}}</a>{{end}}</div>
+  {{range .Settings.Groups}}{{if .LabelKey}}
+  <details class="settings-group"{{if .Open}} open{{end}}>
+    <summary><span>{{$.L.T .LabelKey}}</span>{{if .Drafted}}<span class="draft-dot" title="{{$.L.T "settings.in_draft"}}" aria-label="{{$.L.T "settings.in_draft"}}"></span>{{end}}</summary>
+    {{template "settingslinks" linksctx $ .Links}}
+  </details>
+  {{else}}
+  <div class="settings-group">{{template "settingslinks" linksctx $ .Links}}</div>
+  {{end}}{{end}}
+</nav>
+{{end}}
+
+{{define "settingslinks"}}{{$p := .Page}}{{range .Links}}<a href="{{.Path}}" data-search="{{.Search}}"{{if .Active}} class="active" aria-current="page"{{end}}><span>{{$p.L.T .LabelKey}}</span>{{if .Drafted}}<span class="draft-dot" title="{{$p.L.T "settings.in_draft"}}" aria-label="{{$p.L.T "settings.in_draft"}}"></span>{{end}}</a>{{end}}{{end}}
+
+{{define "settingsframe"}}{{$f := .Settings}}
+  <div class="settings-body" data-page="{{.Path}}" data-info="{{.L.T "settings.info"}}">
+    <div class="settings-head">
+    <div class="settings-head-main">
+      {{template "heading" .}}
+      <div class="settings-save" data-settings-save hidden>
+        <span class="hint" data-settings-status aria-live="polite"></span>
+        <button type="button" data-settings-reset hidden>{{.L.T "settings.discard_unsaved"}}</button>
+        <button type="button" class="primary" data-settings-submit disabled>{{.L.T "settings.save_draft"}}</button>
+      </div>
+    </div>
+    {{if not (or $f.Waiting.IsZero $f.OnChanges)}}
+    <div class="draft-bar waiting" role="alert">
+      <span><strong>{{.L.T "changes.waiting"}}</strong> <span class="hint">{{.L.T "changes.left"}} <span class="countdown" data-deadline="{{$f.Waiting.Format "2006-01-02T15:04:05Z07:00"}}">{{$f.Waiting.Local.Format "15:04:05"}}</span></span></span>
+      <a class="button primary" href="/settings/review">{{.L.T "settings.pending_open"}}</a>
+    </div>
+    {{end}}
+    {{if $f.Own}}
+    <div class="draft-bar" role="status">
+      <span><strong>{{$.L.T "settings.draft_count" $f.Own}}</strong> <span class="hint">{{$.L.T "settings.draft_by" $f.Authors}}</span></span>
+      <span class="buttons">
+        <form method="post" action="/settings/draft/discard" data-confirm="{{$.L.T "settings.discard_confirm"}}">{{template "csrf" $}}<input type="hidden" name="_back" value="{{$.Path}}"><button>{{$.L.T "settings.discard"}}</button></form>
+        {{if not $f.OnChanges}}<a class="button primary" href="/settings/review">{{$.L.T "settings.review"}}</a>{{end}}
+      </span>
+    </div>
+    {{end}}
+    </div>
+    {{with $f.Error}}<div class="flash error" role="alert">{{.}}</div>{{end}}
+    <div id="draft-data" hidden data-entries="{{$f.DraftJSON}}" data-was="{{.L.T "settings.was"}}" data-reset="{{.L.T "settings.reset_field"}}"
+      data-empty="{{.L.T "settings.empty"}}" data-yes="{{.L.T "settings.yes"}}" data-no="{{.L.T "settings.no"}}"
+      data-unsaved-one="{{.L.T "settings.unsaved_one"}}" data-unsaved-many="{{.L.T "settings.unsaved_many"}}" data-drafted="{{.L.T "settings.in_draft"}}" data-certificates="{{.L.T "settings.certificates"}}"></div>
+    {{if $f.ReadOnly}}<p class="hint info" role="status">{{.L.T "settings.read_only"}}</p>
+    <fieldset class="bare read-only" disabled>{{template "content" .}}</fieldset>
+    {{else}}{{template "content" .}}{{end}}
+  </div>
+{{end}}
+
+{{/* reauthdialog asks for the password before an immediate system
+     change or the activation of system settings; see app.js. */}}
+{{/* Enter presses the first submit button of a form: it must be the one that
+     confirms, so "cancel" is no submit button. */}}
+{{define "reauthdialog"}}
+<dialog class="reauth" id="reauth-dialog" aria-labelledby="reauth-title">
+  <form method="dialog">
+    <h2 id="reauth-title">{{.L.T "reauth.title"}}</h2>
+    <p data-reauth-question></p>
+    <label>{{.L.T "reauth.password" .User.Username}} <input type="password" name="reauth_password" autocomplete="current-password" required></label>
+    {{if .User.SecondFactor}}<label>{{.L.T "reauth.code"}} <input type="text" name="reauth_code" class="code" maxlength="32" autocomplete="one-time-code" spellcheck="false" required></label>{{end}}
+    <div class="buttons"><button type="button" data-reauth-cancel>{{.L.T "reauth.cancel"}}</button><button value="ok" class="primary">{{.L.T "reauth.confirm"}}</button></div>
+  </form>
+</dialog>
+{{end}}
+
+{{/* draftchanges lists the changes of a draft entry. */}}
+{{define "draftchanges"}}{{if .Changes}}
+<table class="diff"><tbody>{{range .Changes}}<tr><th scope="row">{{.Label}}</th><td class="old">{{or .Old "–"}}</td><td class="arrow" aria-hidden="true">→</td><td class="new">{{or .New "–"}}</td></tr>{{end}}</tbody></table>
+{{end}}{{end}}
+
+{{/* jump is the search of the whole interface: it finds the pages of the
+     menu and of the settings and searches the log for the text. Strg+K or
+     "/" opens it; see app.js. */}}
+{{define "jump"}}
+<div class="topbar">{{template "jumpfield" .}}</div>
+{{end}}
+
+{{/* jumpfield is the search field of the jump list; pages that show it in
+     their own head override the block "topbar". */}}
+{{define "jumpfield"}}
+  <div class="jump" data-jump>
+    <input type="search" id="jump-input" role="combobox" aria-expanded="false" aria-controls="jump-list" aria-autocomplete="list" autocomplete="off"
+      placeholder="{{.L.T "jump.placeholder"}}" aria-label="{{.L.T "jump.label"}}" data-jump-input>
+    <kbd aria-hidden="true">{{.L.T "jump.key"}}</kbd>
+    <ul class="jump-list" id="jump-list" role="listbox" hidden data-jump-list>
+      {{range .Jump}}<li role="option"><a href="{{.Path}}" data-search="{{.Label}} {{.Search}} {{.Group}}"><span>{{.Label}}</span>{{with .Group}}<span class="jump-group">{{.}}</span>{{end}}</a></li>{{end}}
+      {{range .Searches}}<li role="option" data-jump-query><a href="{{.Path}}" data-base="{{.Path}}" data-text="{{$.L.T .LabelKey}}"><span></span></a></li>{{end}}
+    </ul>
+    <p class="jump-none" hidden data-jump-none>{{.L.T "jump.none"}}</p>
+  </div>
+{{end}}
+
+{{/* statuslist shows the states of the settings in the overview of a
+     product, warnings first; data is a StatusList. */}}
+{{define "statuslist"}}
+<ul class="statuslist">
+  {{range .Tiles}}<li class="status-{{or .Status "none"}}"><a class="plain" href="{{.Path}}">
+    <span class="status-title">{{$.L.T .TitleKey}}</span>
+    <span class="status-value">{{with .StatusKey}}{{$.L.T .}}{{else}}{{with .Lines}}{{index . 0}}{{end}}{{end}}</span>
+  </a></li>{{end}}
+</ul>
+{{end}}
+
+{{define "savebar"}}
+<div class="save-bar" data-draft-bar>
+  <p class="hint" data-draft-status>{{.L.T "settings.draft_hint"}}</p>
+  <div class="buttons">
+    <button type="button" data-draft-reset hidden>{{.L.T "settings.discard_unsaved"}}</button>
+    <button class="primary">{{.L.T "settings.save_draft"}}</button>
+  </div>
+</div>
+{{end}}
+
+{{/* A short text with an explanation in the bubble of the information buttons (app.js). */}}
+{{define "explained"}}{{if .Info}}<button type="button" class="explained" data-explain title="{{.Info}}">{{.Text}}</button>{{else}}{{.Text}}{{end}}{{end}}

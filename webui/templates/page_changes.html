@@ -1,0 +1,70 @@
+{{define "content"}}{{$f := .Settings}}{{$c := .Data}}
+{{with $c.ErrorKey}}<div class="flash error" role="alert">{{$.L.T .}}</div>{{end}}
+{{with $c.Error}}<div class="flash error" role="alert">{{.}}</div>{{end}}
+{{with $c.MessageKey}}<div class="flash" role="status">{{$.L.T .}}</div>{{end}}
+{{with $c.Message}}<div class="flash" role="status">{{.}}</div>{{end}}
+{{with $c.Result}}
+{{if .Applied}}<div class="flash" role="status"><strong>{{$.L.T "settings.applied"}}:</strong> {{range $i, $a := .Applied}}{{if $i}}, {{end}}{{$a}}{{end}}</div>{{end}}
+{{range .Notices}}<div class="flash" role="status">{{.}}</div>{{end}}
+{{if .Failed}}<div class="flash error" role="alert"><strong>{{.Failed}}</strong> {{.Error}}<br>{{$.L.T "settings.failed_hint" .Remaining}}</div>{{end}}
+{{end}}
+
+{{range $c.Open}}
+<section class="card pending" role="alert">
+  <h2>{{$.L.T .TitleKey}}</h2>
+  <p>{{.Summary}}</p>
+  <p>{{$.L.T "changes.left"}} <strong class="countdown" data-deadline="{{.Deadline.Format "2006-01-02T15:04:05Z07:00"}}">{{.Deadline.Local.Format "15:04:05"}}</strong></p>
+  <p class="hint">{{$.L.T .HintKey (.Deadline.Local.Format "15:04:05")}}</p>
+  {{if $f.Confirms}}<div class="buttons">
+    <form method="post" action="{{.Confirm}}">{{template "csrf" $}}<input type="hidden" name="token" value="{{.Token}}"><button class="primary">{{$.L.T "changes.confirm"}}</button></form>
+    {{if .TakeBack}}<form method="post" action="{{.TakeBack}}" data-reauth="{{$.L.T "changes.take_back_now_question"}}">{{template "csrf" $}}<input type="hidden" name="token" value="{{.Token}}">{{$.ReauthFields "password"}}<button class="danger">{{$.L.T "changes.take_back_now"}}</button></form>{{end}}
+  </div>{{end}}
+</section>
+{{end}}
+
+<h2>{{.L.T "changes.draft"}}</h2>
+{{if not $f.Draft}}<p class="empty">{{.L.T "settings.no_draft"}}</p>
+{{else}}
+<p class="hint">{{.L.T "settings.review_hint"}}</p>
+{{range $f.Draft}}
+<section class="card draft-entry">
+  <div class="card-head">
+    <h3>{{.Title}} <span class="badge{{if .Reauth}} warn{{end}}">{{if .Reauth}}{{$.L.T "settings.kind_system"}}{{else}}{{$.L.T "settings.kind_product"}}{{end}}</span></h3>
+    {{if .Own}}<form method="post" action="/settings/draft/{{.ID}}/delete">{{template "csrf" $}}<button class="link">{{$.L.T "settings.remove_entry"}}</button></form>
+    {{else}}<span class="badge" title="{{$.L.T "settings.other_role_hint"}}">{{$.L.T "settings.other_role"}}</span>{{end}}
+  </div>
+  <p class="hint">{{.Author}} · {{datetime .CreatedAt}}{{if .Page}} · <a href="{{.Page}}">{{$.L.T "settings.edit_entry"}}</a>{{end}}</p>
+  {{template "draftchanges" .}}
+</section>
+{{end}}
+{{if $c.Open}}<p class="hint">{{.L.T "settings.pending_remaining" (len $f.Draft)}}</p>{{else if $f.Own}}
+<form method="post" action="/settings/activate" class="card activate"{{if $f.NeedsPassword}} data-reauth="{{.L.T "settings.activate_question"}}"{{end}}>{{template "csrf" .}}
+  {{if $f.NeedsPassword}}{{.ReauthFields "password"}}{{end}}
+  <div class="save-bar">
+    <p class="hint">{{if $f.NeedsPassword}}{{.L.T "settings.activate_password"}} {{end}}{{.L.T "settings.activate_order"}}</p>
+    <div class="buttons"><button class="primary">{{.L.T "settings.activate" $f.Own}}</button></div>
+  </div>
+</form>
+{{end}}
+{{end}}
+
+<h2>{{.L.T "changes.history"}}</h2>
+{{if and $c.Last $f.Confirms (not $c.Open)}}
+<section class="card last-change">
+  <div><h3>{{.L.T "changes.last"}}</h3><p>{{$c.Last.Summary}}</p><p class="hint">{{.L.T "changes.last_hint"}}</p></div>
+  <form method="post" action="{{$c.Last.TakeBack}}" data-reauth="{{.L.T "changes.take_back_question"}}">{{template "csrf" .}}<input type="hidden" name="token" value="{{$c.Last.Token}}">{{.ReauthFields "password"}}<button class="danger">{{.L.T "changes.take_back"}}</button></form>
+</section>
+{{end}}
+{{if $c.History}}
+<div class="table-wrap">
+<table class="history">
+  <thead><tr><th>{{.L.T "log.time"}}</th><th>{{.L.T "user.username"}}</th><th>{{.L.T "changes.event"}}</th><th>{{.L.T "changes.content"}}</th></tr></thead>
+  <tbody>{{range $c.History}}
+    <tr><td class="nowrap">{{datetime .Time}}</td><td>{{.Username}}</td><td>{{$.L.T .LabelKey}}</td>
+      <td>{{range .Items}}<div>{{.}}</div>{{end}}{{with .Failed}}<div class="failed">{{$.L.T "changes.stopped" .}}</div>{{end}}</td></tr>{{end}}
+  </tbody>
+</table>
+</div>
+{{else}}<p class="empty">{{.L.T "changes.history_none"}}</p>{{end}}
+<p class="hint">{{.L.T "changes.history_hint"}} <a href="/audit">{{.L.T "changes.audit"}}</a></p>
+{{end}}

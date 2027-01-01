@@ -1,0 +1,46 @@
+{{define "content"}}
+{{$d := .Data}}{{$q := $d.Query}}
+{{if $d.Invalid}}<div class="flash error" role="alert">{{.L.T "audit.invalid_range"}}</div>{{end}}
+<form class="filters" method="get" action="/audit">
+  <label>{{.L.T "dashboard.from"}} <input type="date" name="from" value="{{$q.From}}"></label>
+  <label>{{.L.T "dashboard.to"}} <input type="date" name="to" value="{{$q.To}}"></label>
+  <label>{{.L.T "user.username"}} <select name="user">
+    <option value="">{{.L.T "audit.user_all"}}</option>
+    {{range $d.Users}}<option value="{{.}}"{{if eq . $q.Username}} selected{{end}}>{{.}}</option>{{end}}
+  </select></label>
+  <button>{{.L.T "audit.filter"}}</button>
+  {{if $q.Encode}}<a class="button" href="/audit">{{.L.T "audit.reset"}}</a>{{end}}
+  {{if and $d.Entries (le $d.Count $d.MaxExport)}}<a class="button export" href="{{$d.ExportURL}}">{{.L.T "audit.export"}}</a>{{end}}
+</form>
+<p class="hint">{{if $d.Entries}}{{.L.T "audit.summary" (count .L (int64 $d.Count)) (datetime $d.Oldest)}} {{end}}
+  {{- if $d.RetentionDays}}{{.L.T "audit.kept" $d.RetentionDays}}{{else}}{{.L.T "audit.kept_all"}}{{end}}
+  {{- if gt $d.Count $d.MaxExport}} {{.L.T "audit.export_limit" (count .L (int64 $d.MaxExport))}}{{end}}</p>
+{{if $d.Entries}}
+{{template "auditpages" .}}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>{{.L.T "log.time"}}</th><th>{{.L.T "user.username"}}</th><th>{{.L.T "audit.remote"}}</th><th>{{.L.T "audit.action"}}</th><th>{{.L.T "audit.details"}}</th></tr></thead>
+  <tbody>
+  {{range $d.Entries}}
+    <tr>
+      <td class="mono nowrap">{{datetime .Time}}</td>
+      <td>{{.Username}}</td>
+      <td class="mono">{{.RemoteAddr}}</td>
+      <td class="mono">{{.Action}}</td>
+      <td class="mono audit-details">{{.Details}}</td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{template "auditpages" .}}
+{{else}}<p class="empty">{{.L.T "audit.empty"}}</p>{{end}}
+{{end}}
+
+{{define "auditpages"}}{{$d := .Data}}{{if gt $d.Pages 1}}
+<nav class="pager" aria-label="{{.L.T "audit.pages"}}">
+  {{if gt $d.Number 1}}<a class="button" href="{{$d.PageURL -1}}" rel="prev">{{.L.T "audit.newer"}}</a>{{end}}
+  <span>{{.L.T "audit.page" $d.Number $d.Pages}}</span>
+  {{if lt $d.Number $d.Pages}}<a class="button" href="{{$d.PageURL 1}}" rel="next">{{.L.T "action.older"}}</a>{{end}}
+</nav>
+{{end}}{{end}}

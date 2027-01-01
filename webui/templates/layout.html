@@ -1,0 +1,65 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="{{.L.Language}}"{{with .Theme}} data-theme="{{.}}"{{end}}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.L.T .TitleKey}} – {{.Product.Name}}</title>
+<link rel="icon" href="/static/{{.Branding.Favicon}}" type="{{.Branding.FaviconType}}">
+<link rel="stylesheet" href="/static/theme.css">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">{{.L.T "nav.skip"}}</a>
+<div class="app">
+<header class="sidebar">
+  <div class="sidebar-head">
+    {{if .HasLogo}}<a class="brand" href="/"><img src="/branding/logo" alt=""><span>{{.Product.Name}}</span></a>
+    {{else}}<a class="brand wordmark" href="/"><img src="/static/{{.Branding.Logo}}" width="{{.Branding.Width}}" height="{{.Branding.Height}}" alt="{{.Product.Name}}"></a>{{end}}
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="sidebar-menu" hidden data-nav-toggle>{{.L.T "nav.menu"}}</button>
+  </div>
+  <div class="sidebar-menu" id="sidebar-menu">
+  {{if .Settings}}{{template "settingsmenu" .}}{{else}}
+  <nav aria-label="{{.L.T "nav.label"}}">
+    {{range .Nav}}
+    <div class="nav-section">
+      {{with .LabelKey}}<span class="nav-heading">{{$.L.T .}}</span>{{end}}
+      {{range .Items}}<a href="{{.Path}}"{{if .Active}} class="active" aria-current="page"{{end}}><span>{{$.L.T .LabelKey}}</span>{{if .Badge.Count}}<span class="nav-badge {{.Badge.Level}}"><span class="visually-hidden">{{$.L.T (printf "nav.badge.%s" .Badge.Level)}}</span>{{.Badge.Count}}</span>{{end}}</a>{{end}}
+    </div>
+    {{end}}
+  </nav>{{end}}
+  <div class="sidebar-foot">
+    <a class="account" href="/account">{{.User.Username}}<span>{{.RoleNames .User.Roles}}</span></a>
+    <form method="post" action="/logout">{{template "csrf" .}}<button class="theme-toggle">{{.L.T "sign_in.out"}}</button></form>
+    <button type="button" class="theme-toggle" data-theme-toggle="{{.Branding.ThemeCookie}}"
+      data-label-auto="{{.L.T "theme.auto"}}" data-label-light="{{.L.T "theme.light"}}" data-label-dark="{{.L.T "theme.dark"}}">{{.L.T "theme.label"}}: {{.L.T (printf "theme.%s" (or .Theme "auto"))}}</button>
+    {{with .Version}}<span class="app-version">{{$.L.T "app.version" .}}</span>{{end}}
+  </div>
+  </div>
+</header>
+<main class="main" id="main" tabindex="-1">
+  {{block "topbar" .}}{{template "jump" .}}{{end}}
+  {{if .Status.LastError}}
+  <div class="banner error" role="alert">
+    <strong>{{.L.T "status.apply_failed"}}</strong> <small>{{datetime .Status.ErrorAt}}</small>
+    <pre>{{.Status.LastError}}</pre>
+  </div>
+  {{end}}
+  {{with .Pair}}
+  <div class="banner{{if .Severe}} error{{else}} warn{{end}}" role="{{if .Severe}}alert{{else}}status{{end}}">
+    <strong>{{$.L.T "pair.title"}}</strong>
+    {{if .Passive}}<p>{{$.L.T "pair.passive"}} {{if .URL}}<a href="{{.URL}}" rel="noreferrer">{{$.L.T "pair.to_active" .Partner}}</a>{{else}}{{$.L.T "pair.active_is" .Partner}}{{end}}</p>{{end}}
+    {{range .Problems}}<p>{{.}}</p>{{end}}
+    {{if $.User.MayReadSettings}}{{if .Problems}}<p><a href="/modules/system/pair">{{$.L.T "pair.details"}}</a></p>{{end}}{{end}}
+  </div>
+  {{end}}
+  {{with .Flash}}<div class="flash{{if .Error}} error{{end}}" role="status">{{.Text}}</div>{{end}}
+  {{if .Settings}}{{template "settingsframe" .}}{{else}}
+  {{block "heading" .}}<h1>{{.L.T .TitleKey}}</h1>{{end}}
+  {{template "content" .}}{{end}}
+  {{if .Product.Footer}}<footer>{{.Product.Footer}}</footer>{{end}}
+</main>
+</div>
+{{template "reauthdialog" .}}
+</body>
+</html>{{end}}

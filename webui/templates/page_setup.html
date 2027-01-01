@@ -1,0 +1,59 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "topbar"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+{{if $d.Complete}}{{template "hero" heroctx . "calm" (.L.T "setup.title") (.L.T "setup.complete")}}{{else}}{{template "hero" heroctx . "tasks" (.L.T "setup.title") (.L.T "setup.lead")}}{{end}}
+
+<div class="setup">
+  <section class="board" aria-labelledby="progress-heading">
+    <header class="setup-progress">
+      <h2 id="progress-heading">{{.L.T "setup.steps"}}</h2>
+      <span class="setup-bar" aria-hidden="true">{{range $d.Steps}}<span class="{{if .Done}}done{{else if .Current}}current{{end}}"></span>{{end}}</span>
+      <small>{{.L.T "setup.progress" $d.Done (len $d.Steps)}}</small>
+    </header>
+    {{range $d.Steps}}
+    <details class="setup-step{{if .Done}} done{{else if .Current}} current{{end}}" id="step-{{.ID}}"{{if .Current}} open{{end}}>
+      <summary>
+        <span class="step-mark" aria-hidden="true">{{if .Done}}&#10003;{{else}}{{.Number}}{{end}}</span>
+        <span class="step-title"><strong>{{$.L.T (printf "setup.%s.title" .ID)}}</strong>
+          <small>{{if .Done}}<span class="visually-hidden">{{$.L.T "setup.done"}}: </span>{{end}}{{template "setupstate" (setupctx $ .)}}</small></span>
+        <span class="step-kind {{.Kind}}">{{$.L.T (printf "setup.kind.%s" .Kind)}}</span>
+      </summary>
+      <div class="step-body">{{template "setupbody" (setupctx $ .)}}</div>
+    </details>
+    {{end}}
+  </section>
+  <aside class="setup-aside">
+    <section class="board" aria-labelledby="how-heading">
+      <h2 id="how-heading">{{.L.T "setup.how"}}</h2>
+      <ul><li>{{.L.T "setup.how_1"}}</li><li>{{.L.T "setup.how_2"}}</li><li>{{.L.T "setup.how_3"}}</li></ul>
+    </section>
+    <section class="board" aria-labelledby="more-heading">
+      <h2 id="more-heading">{{.L.T "setup.more"}}</h2>
+      <ul>{{with $d.More}}<li><a href="{{.}}">{{$.L.T "setup.more_tls"}}</a></li>{{end}}<li><a href="/users">{{.L.T "setup.more_users"}}</a></li><li><a href="/settings">{{.L.T "overview.all_settings"}}</a></li></ul>
+    </section>
+  </aside>
+</div>
+<p class="setup-skip">{{if $d.Complete}}<a href="/">{{.L.T "setup.to_overview"}}</a>{{else}}{{.L.T "setup.skip_note"}} <a href="/?view=overview">{{.L.T "setup.to_overview"}}</a>{{end}}</p>
+{{end}}
+
+{{define "setupstate"}}{{$s := .Step}}{{$L := .Page.L}}
+{{- if $s.State}}{{$s.State}}
+{{- else if not $s.Done}}{{$L.T (printf "setup.%s.open" $s.ID)}}
+{{- else if eq $s.Kind "confirm"}}{{$L.T (printf "setup.%s.state" $s.ID) $s.Confirmed.By (datetime $s.Confirmed.At)}}
+{{- else}}{{$L.T (printf "setup.%s.state" $s.ID)}}
+{{- end}}{{end}}
+
+{{define "setupbody"}}{{$s := .Step}}{{$L := .Page.L}}
+<p>{{if $s.Explain}}{{$s.Explain}}{{else}}{{$L.T (printf "setup.%s.explain" $s.ID)}}{{end}}</p>
+{{if eq $s.Kind "confirm"}}
+  <form method="post" action="/setup/{{$s.ID}}">{{template "csrf" .Page}}
+    {{if $s.Done}}<input type="hidden" name="confirm" value="0"><button>{{$L.T (printf "setup.%s.revoke" $s.ID)}}</button>
+    {{else}}<input type="hidden" name="confirm" value="1"><button class="primary">{{$L.T (printf "setup.%s.confirm" $s.ID)}}</button>{{end}}
+  </form>
+{{else if $s.Link}}
+  <a{{if ne $s.Kind "optional"}} class="button{{if not $s.Done}} primary{{end}}"{{end}} href="{{$s.Link}}">{{$L.T (printf "setup.%s.open_page" $s.ID)}}</a>
+{{else}}{{template "setupstep" .}}{{end}}
+{{if and $s.Wait (not $s.Done)}}<div class="waiting" data-poll="/setup/progress" data-poll-value="0" role="status">
+  <div><strong>{{$L.T (printf "setup.%s.wait" $s.ID)}}</strong><small>{{$L.T (printf "setup.%s.wait_hint" $s.ID)}}</small></div></div>{{end}}
+{{end}}

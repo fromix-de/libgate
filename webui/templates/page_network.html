@@ -1,0 +1,75 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}{{$n := $d.Network}}
+<nav class="crumbs" aria-label="{{.L.T "networks.crumbs"}}"><a href="/networks">{{.L.T "networks.title"}}</a> › <span>{{$n.DisplayName}}</span></nav>
+<div class="host-layout">
+  <aside class="host-card">
+    <section class="host-id">
+      <h1>{{$n.DisplayName}}</h1>
+      <span class="mono sub">{{$n.Prefix}}</span>
+      <span class="sub small">{{.L.T "networks.size" $n.Size}}</span>
+    </section>
+    <section>
+      <h2>{{.L.T "networks.groups"}}</h2>
+      <div class="chip-row">{{range $n.Groups}}<a class="chip tag group" href="/groups/{{.ID}}">{{.Name}}</a>{{end}}</div>
+    </section>
+    <section>
+      <h2>{{.L.T "networks.approval"}}</h2>
+      <span>{{template "networkapproval" (valuectx . $n)}}</span>
+      <span class="sub small">{{.L.T "networks.approved_by" $n.CreatedBy (datetime $n.CreatedAt)}}</span>
+      {{if .User.MayApprove}}
+      <details{{if $n.Ended}} open{{end}}>
+        <summary>{{if $n.Ended}}{{.L.T "networks.renew"}}{{else}}{{.L.T "networks.change_expiry"}}{{end}}</summary>
+        <form class="stack" method="post" action="/networks/{{$n.ID}}/expiry">{{template "csrf" .}}
+          {{template "ttlfields" .}}
+          <div class="buttons"><button>{{.L.T "action.save"}}</button></div>
+        </form>
+      </details>
+      {{end}}
+    </section>
+    {{if .User.MayApprove}}
+    <section>
+      <form method="post" action="/networks/{{$n.ID}}/delete" data-confirm="{{.L.T "networks.confirm_revoke"}}">{{template "csrf" .}}
+        <button class="danger wide">{{.L.T "networks.revoke"}}</button>
+      </form>
+    </section>
+    {{end}}
+  </aside>
+
+  <div class="host-main">
+    {{if or $n.Blocked $n.Overlaps (not $n.Groups)}}
+    <section class="card stack">
+      {{if not $n.Groups}}<p>{{.L.T "networks.without_group"}}</p>{{end}}
+      {{if $n.Blocked}}<p>{{.L.T "networks.not_allowed" $d.Allowed}}{{if .User.MayReadSettings}} <a href="{{$d.Access}}">{{.L.T "networks.to_access"}}</a>{{end}}</p>{{end}}
+      {{with $n.Overlaps}}<p>{{$.L.T "networks.overlaps" .}}</p>{{end}}
+    </section>
+    {{end}}
+    <section class="card stack" aria-labelledby="network-heading">
+      <h2 id="network-heading">{{if .User.MayApprove}}{{.L.T "networks.change"}}{{else}}{{.L.T "networks.excluded"}}{{end}}</h2>
+      {{if .User.MayApprove}}
+      <form class="stack" method="post" action="/networks/{{$n.ID}}">{{template "csrf" .}}
+        <label>{{.L.T "networks.name"}} <input type="text" name="name" value="{{$n.Name}}" maxlength="64"></label>
+        {{template "networkgroups" (valuectx . $n.GroupIDs)}}
+        <label>{{.L.T "networks.excluded"}} <textarea name="excluded" rows="3" class="mono" spellcheck="false">{{range $n.Excluded}}{{.}}
+{{end}}</textarea></label>
+        <p class="hint">{{.L.T "networks.excluded_hint"}}</p>
+        <div class="buttons"><button class="primary">{{.L.T "action.save"}}</button></div>
+      </form>
+      {{else}}<p class="mono">{{range $n.Excluded}}{{.}} {{else}}–{{end}}</p>{{end}}
+    </section>
+    <section class="card stack" aria-labelledby="seen-heading">
+      <h2 id="seen-heading">{{.L.T "networks.seen"}}</h2>
+      {{if $d.Rows}}
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{.L.T "networks.address"}}</th><th class="num">{{.L.T "networks.count"}}</th></tr></thead>
+        <tbody>{{range $d.Rows}}
+          <tr><td><a class="mono" href="{{.Link}}">{{.Address}}</a>{{if .Excluded}} <span class="chip plain">{{$.L.T "networks.excluded_mark"}}</span>{{end}}{{if .Narrower.ID}} <span class="sub">{{$.L.T "networks.narrower_mark" .Narrower.DisplayName}}</span>{{end}}</td>
+            <td class="num">{{count $.L .Count}}</td></tr>{{end}}
+        </tbody>
+      </table></div>
+      {{with $d.More}}<p class="sub">{{$.L.T "networks.seen_more" .}}</p>{{end}}
+      {{else}}<p class="empty">{{.L.T "networks.seen_none"}}</p>{{end}}
+    </section>
+  </div>
+</div>
+{{end}}

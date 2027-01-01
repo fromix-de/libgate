@@ -1,0 +1,50 @@
+{{define "content"}}
+{{$d := .Data}}
+{{$v := $d.Values}}
+{{with $d.Error}}<div class="flash error" role="alert">{{$.L.T "settings.invalid"}} <span class="mono">{{.}}</span></div>{{end}}
+<section class="card">
+  <div class="section-head"><h2>{{.L.T "systemdoc.create_heading"}}</h2><p class="hint">{{.L.T "systemdoc.page_confidential"}}</p></div>
+  <p>{{.L.T "systemdoc.page_intro"}}</p>
+  <form method="post" action="/documentation" class="inline">{{template "csrf" .}}
+    <label>{{.L.T "systemdoc.period"}} <select name="days">{{range $d.Periods}}<option value="{{.}}"{{if eq . $d.Days}} selected{{end}}>{{$.L.T "systemdoc.period_days" .}}</option>{{end}}</select></label>
+    <button class="primary">{{.L.T "systemdoc.create"}}</button>
+  </form>
+</section>
+{{if .User.MayManageSystem}}<form method="post" action="/settings/documentation" class="card" data-draft>{{template "csrf" .}}<input type="hidden" name="_draft" value="1"><input type="hidden" name="_title" value="{{.L.T "settings.tab.documentation"}}">
+  <p class="hint info">{{.L.T "systemdoc.settings_intro"}}</p>
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "systemdoc.operator_heading"}}</th></tr>
+      <tr><th scope="row"><label for="doc_operator">{{.L.T "systemdoc.operator"}}</label><span class="note">{{.L.T "systemdoc.note.operator"}}</span></th>
+        <td><input type="text" id="doc_operator" name="operator" value="{{$v.Documentation.Operator}}" maxlength="200"></td></tr>
+      <tr><th scope="row"><label for="doc_responsible">{{.L.T "systemdoc.responsible"}}</label><span class="note">{{.L.T "systemdoc.note.responsible"}}</span></th>
+        <td><input type="text" id="doc_responsible" name="responsible" value="{{$v.Documentation.Responsible}}" maxlength="200"></td></tr>
+      <tr><th scope="row"><label for="doc_location">{{.L.T "systemdoc.location"}}</label><span class="note">{{.L.T "systemdoc.note.location"}}</span></th>
+        <td><input type="text" id="doc_location" name="location" value="{{$v.Documentation.Location}}" maxlength="200"></td></tr>
+      <tr><th scope="row"><label for="doc_classification">{{.L.T "systemdoc.classification"}}</label><span class="note">{{.L.T "systemdoc.note.classification"}}</span></th>
+        <td><input type="text" id="doc_classification" name="classification" value="{{$v.Documentation.Classification}}" maxlength="60"></td></tr>
+
+      </tbody><tbody><tr class="group"><th colspan="2" scope="colgroup">{{.L.T "systemdoc.need"}}<span class="note">{{.L.T "systemdoc.note.need"}}</span></th></tr>
+      <tr><th scope="row"><label for="doc_confidentiality">{{.L.T "systemdoc.confidentiality"}}</label></th>
+        <td><select id="doc_confidentiality" name="confidentiality">{{range $d.Needs}}<option value="{{.}}"{{if eq . $v.Documentation.Confidentiality}} selected{{end}}>{{if .}}{{$.L.T (printf "systemdoc.need.%s" .)}}{{else}}{{$.L.T "systemdoc.not_given"}}{{end}}</option>{{end}}</select></td></tr>
+      <tr><th scope="row"><label for="doc_integrity">{{.L.T "systemdoc.integrity"}}</label></th>
+        <td><select id="doc_integrity" name="integrity">{{range $d.Needs}}<option value="{{.}}"{{if eq . $v.Documentation.Integrity}} selected{{end}}>{{if .}}{{$.L.T (printf "systemdoc.need.%s" .)}}{{else}}{{$.L.T "systemdoc.not_given"}}{{end}}</option>{{end}}</select></td></tr>
+      <tr><th scope="row"><label for="doc_availability">{{.L.T "systemdoc.availability"}}</label></th>
+        <td><select id="doc_availability" name="availability">{{range $d.Needs}}<option value="{{.}}"{{if eq . $v.Documentation.Availability}} selected{{end}}>{{if .}}{{$.L.T (printf "systemdoc.need.%s" .)}}{{else}}{{$.L.T "systemdoc.not_given"}}{{end}}</option>{{end}}</select></td></tr>
+    </tbody>
+  </table>
+  {{template "savebar" .}}
+</form>{{end}}
+<section class="card">
+  <div class="section-head"><h2>{{.L.T "systemdoc.created_heading"}}</h2><p class="hint">{{.L.T "systemdoc.created_hint"}}</p></div>
+  {{if $d.Created}}
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{.L.T "log.time"}}</th><th>{{.L.T "user.username"}}</th><th>{{.L.T "systemdoc.id"}} / SHA-256</th><th>{{.L.T "systemdoc.completeness"}}</th></tr></thead>
+    <tbody>{{range $d.Created}}<tr>
+      <td class="mono nowrap">{{datetime .Time}}</td><td>{{.Username}}</td><td class="mono">{{.ID}}<div class="sub">{{.SHA256}}</div></td>
+      <td>{{if .Gaps}}{{$.L.T "systemdoc.gap_count" .Gaps}}{{else}}{{$.L.T "systemdoc.no_gaps"}}{{end}}</td></tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<p class="empty">{{.L.T "systemdoc.created_none"}}</p>{{end}}
+</section>
+{{end}}

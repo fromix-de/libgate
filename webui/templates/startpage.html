@@ -1,0 +1,100 @@
+{{/* Parts of the start page. Data embeds a StartPage unless stated otherwise. */}}
+
+{{/* hero: the head with the state in words. Expects a heroctx. */}}
+{{define "hero"}}
+<section class="hero state-{{.State}}" aria-labelledby="hero-heading">
+  {{if and (not .Page.HasLogo) .Page.Branding.Mark}}<svg class="hero-mark" viewBox="0 0 {{.Page.Branding.Mark}} {{.Page.Branding.Height}}" aria-hidden="true"><image href="/static/{{.Page.Branding.Logo}}" width="{{.Page.Branding.Width}}" height="{{.Page.Branding.Height}}"/></svg>{{end}}
+  <div>
+    <h1 id="hero-heading">{{.Title}}</h1>
+    <p>{{.Text}}</p>
+  </div>
+  {{template "jumpfield" .Page}}
+</section>
+{{end}}
+
+{{define "starthero"}}{{template "hero" heroctx . .Data.State .Data.Headline (.L.T "overview.as_of" (datetime .Data.Updated))}}{{end}}
+
+{{/* dayband: the traffic of the day; opens the section Drawer. */}}
+{{define "dayband"}}{{$d := .Data}}
+{{if $d.NoTraffic}}
+<div class="dayband static">
+  <span>
+    <span class="fig-label">{{.L.T "overview.day"}}</span>
+    <span class="fig-value">0</span>
+    <span class="fig-sub">{{.L.T "overview.day_nodata"}}</span>
+  </span>
+  <span class="daychart-empty">{{.L.T "overview.day_nodata_hint"}}</span>
+</div>
+{{else}}{{with $d.Day}}
+<button type="button" class="dayband" data-drawer-toggle aria-expanded="false" aria-controls="{{$d.Drawer}}">
+  <span>
+    <span class="fig-label">{{$.L.T "overview.day"}}</span>
+    <span class="fig-value">{{count $.L .Total}}</span>
+    <span class="fig-sub">{{$.L.T "overview.day_split" (count $.L .Denied) (percent $.L .DeniedPercent)}}</span>
+    {{if .HasCompare}}<span class="fig-cmp">{{if eq .Trend "equal"}}{{$.L.T "overview.day_equal"}}{{else}}{{$.L.T (printf "overview.day_%s" .Trend) (percent $.L .CompareAbs)}}{{end}}</span>{{end}}
+  </span>
+  <span class="daychart">
+    <svg viewBox="0 0 960 100" preserveAspectRatio="none" role="img" aria-label="{{$.L.T "overview.day_desc"}}">
+      <line class="base" x1="0" x2="960" y1="71" y2="71" vector-effect="non-scaling-stroke"/>
+      {{range .Hours}}<g class="hr"><title>{{$.L.T "overview.day_hour" .Hour (count $.L .Allowed) (count $.L .Denied)}}</title>
+        {{if .Later}}<rect class="later" x="{{printf "%.1f" .X}}" y="69" width="{{printf "%.1f" .W}}" height="2"/>{{else}}<rect class="al" x="{{printf "%.1f" .X}}" y="{{printf "%.1f" .AY}}" width="{{printf "%.1f" .W}}" height="{{printf "%.1f" .AH}}"/>{{end}}
+        {{if .BH}}<rect class="bl" x="{{printf "%.1f" .X}}" y="72" width="{{printf "%.1f" .W}}" height="{{printf "%.1f" .BH}}"/>{{end}}</g>{{end}}
+      {{with .Avg}}<polyline class="avg" points="{{.}}" vector-effect="non-scaling-stroke"/>{{end}}
+      <line class="now" x1="{{printf "%.1f" .NowX}}" x2="{{printf "%.1f" .NowX}}" y1="0" y2="98" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <span class="day-axis" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24 {{$.L.T "overview.day_clock"}}</span></span>
+    <span class="day-legend" aria-hidden="true"><span><i class="al"></i>{{$.L.T "overview.day_accepted"}}</span><span><i class="bl"></i>{{$.L.T "overview.day_rejected"}}</span>{{if .Avg}}<span><i class="avg"></i>{{$.L.T "overview.day_mean"}}</span>{{end}}</span>
+  </span>
+  <span class="chev" aria-hidden="true"></span>
+</button>
+{{end}}{{end}}
+{{end}}
+
+{{/* noopen: no decision is open. */}}
+{{define "noopen"}}{{$d := .Data}}
+    <div class="board-empty"><span class="ok-mark" aria-hidden="true"></span>
+      <div>{{if $d.NoTraffic}}<strong>{{.L.T "overview.undecided_nodata"}}</strong><small>{{.L.T "overview.undecided_nodata_hint"}}</small>{{else}}<strong>{{.L.T "overview.undecided_none"}}</strong><small>{{.L.T "overview.undecided_none_hint"}}</small>{{end}}</div></div>
+{{end}}
+
+{{/* systemtile and systemdrawer: the notes on the system. The product adds its
+     own as list items in the template "systemnotes". */}}
+{{define "systemtile"}}{{$d := .Data}}
+  <button type="button" class="figtile" data-drawer-toggle aria-expanded="false" aria-controls="drawer-system">
+    <span class="fig-label">{{.L.T "overview.system"}}</span>
+    <span class="fig-value{{if $d.System}} warn-text{{end}}">{{$d.System}}</span>
+    <span class="fig-sub">{{if $d.System}}{{.L.T "overview.tile_system_sub"}}{{else}}{{.L.T "overview.tile_system_none"}}{{end}}</span>
+    <span class="chev" aria-hidden="true"></span>
+  </button>
+{{end}}
+
+{{define "systemdrawer"}}{{$d := .Data}}
+<section class="drawer" id="drawer-system" aria-labelledby="system-heading" hidden>
+  <h2 id="system-heading">{{.L.T "overview.system"}}</h2>
+  {{if $d.System}}
+  <ul class="drawer-list">
+    {{template "systemnotes" .}}
+    {{range $d.Alarms}}<li>
+      <span><strong>{{$.L.T "overview.sys_alarm"}}</strong></span>
+      <span>{{.}}</span>
+      {{if $.User.MayReadSettings}}<a class="button" href="/modules/system/status">{{$.L.T "overview.open"}}</a>{{else}}<span></span>{{end}}
+    </li>{{end}}
+    {{with $d.MailFailure}}<li>
+      <span><strong>{{$.L.T "overview.sys_mail"}}</strong></span>
+      <span>{{$.L.T "overview.mail_failed" (datetime .At)}} <span class="sub mono">{{.Error}}</span></span>
+      {{if $.User.MayReadSettings}}<a class="button" href="/settings?tab=notifications">{{$.L.T "overview.mail_open"}}</a>{{else}}<span></span>{{end}}
+    </li>{{end}}
+    {{if $d.Draft}}<li>
+      <span><strong>{{.L.T "overview.sys_draft"}}</strong></span>
+      <span>{{.L.T "overview.draft" $d.Draft}} <span class="sub">{{.L.T "settings.draft_by" $d.DraftAuthors}}</span></span>
+      <a class="button primary" href="/settings/review">{{.L.T "settings.review"}}</a>
+    </li>{{end}}
+    {{range $d.Status.Tiles}}{{if eq .Status "warn"}}<li>
+      <span><strong>{{$.L.T .TitleKey}}</strong></span>
+      <span>{{$.L.T .StatusKey}}{{with .Lines}} <span class="sub">{{index . 0}}</span>{{end}}</span>
+      <a class="button" href="{{.Path}}">{{$.L.T "overview.open"}}</a>
+    </li>{{end}}{{end}}
+  </ul>
+  {{else}}<p class="empty">{{.L.T "overview.system_none"}}</p>{{end}}
+  {{if .User.MayReadSettings}}<p><a href="/settings">{{.L.T "overview.all_settings"}}</a> · <a href="/setup">{{if $d.SetupOpen}}{{.L.T "overview.setup_open" $d.SetupOpen}}{{else}}{{.L.T "setup.title"}}{{end}}</a></p>{{end}}
+</section>
+{{end}}

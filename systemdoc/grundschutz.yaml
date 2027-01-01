@@ -1,0 +1,477 @@
+# Assignment of gateOS and of what all products have in common to
+# IT-Grundschutz for the system documentation. A product adds its own
+# requirements (Table.Merge). Numbers and levels follow the modules of the
+# edition named below; their text is not quoted. platform: true marks a
+# contribution of gateOS, which is left out when a product runs on another
+# OpenBSD system.
+edition: IT-Grundschutz-Kompendium, Edition 2023
+version: 2027-01-01
+modules:
+  - id: SYS.1.1
+    title: Allgemeiner Server
+    requirements:
+      - id: A1
+        level: B
+        platform: true
+        chapters: [access, users]
+        system:
+          de: Anmeldung am Betriebssystem nur für Konten mit Anmelde-Shell; der Verwaltungszugang ist im Paketfilter auf festgelegte Quellen beschränkt.
+          en: Only accounts with a login shell can log in to the operating system; the packet filter limits management access to defined sources.
+        operator:
+          de: Aufstellung in einem geschützten Raum, Regelung des Zutritts, Nutzung nur für den vorgesehenen Zweck
+          en: Installation in a protected room, rules for physical access, use only for the intended purpose
+      - id: A2
+        level: B
+        platform: true
+        chapters: [access, users]
+        system:
+          de: Persönliche Konten für Weboberfläche und Betriebssystem, SSH-Schlüssel je Person, Kennwörter nur als bcrypt-Hash
+          en: Personal accounts for the web interface and the operating system, SSH keys per person, passwords only as bcrypt hash
+        operator:
+          de: Festlegung der Anmeldeverfahren nach Schutzbedarf
+          en: Definition of the login methods according to the protection need
+      - id: A6
+        level: B
+        platform: true
+        chapters: [services]
+        system:
+          de: Es laufen nur die aufgeführten Dienste; Audio (sndiod) und IPv6-Autokonfiguration (slaacd) der Grundinstallation schaltet der Installer ab. Von außen erreichbar ist ein Port nur, wenn der Paketfilter ihn zulässt.
+          en: Only the listed services run; the installer switches off audio (sndiod) and IPv6 autoconfiguration (slaacd) of the base system. A port is reachable from outside only if the packet filter allows it.
+        operator:
+          de: Regelmäßiger Abgleich der aufgeführten Dienste und Ports mit dem Bedarf
+          en: Regular comparison of the listed services and ports with the need
+      - id: A10
+        level: B
+        platform: true
+        chapters: [logging]
+        system:
+          de: Systemmeldungen werden durch syslogd erfasst und können an ein zentrales Ziel weitergeleitet werden, bei TLS mit Prüfung des Serverzertifikats.
+          en: System messages are collected by syslogd and can be forwarded to a central target, with TLS including verification of the server certificate.
+        operator:
+          de: Festlegung der auszuwertenden Ereignisse, Auswertung
+          en: Definition of the events to be evaluated, evaluation
+      - id: A16
+        level: S
+        platform: true
+        chapters: [overview, hardening, files]
+        system:
+          de: Geführte Installation mit einheitlicher Grundkonfiguration; der erreichte Zustand ist im Wortlaut dokumentiert.
+          en: Guided installation with a uniform basic configuration; the resulting state is documented verbatim.
+        operator:
+          de: Freigabe des Installationsmediums und der Konfiguration vor der Inbetriebnahme
+          en: Approval of the installation medium and the configuration before commissioning
+      - id: A19
+        level: S
+        platform: true
+        chapters: [access, files]
+        system:
+          de: Der lokale Paketfilter blockiert ein- und ausgehende Verbindungen, die nicht ausdrücklich zugelassen sind; Dienste erreichen nur die benötigten Ports, ausgehend an ihr Konto gebunden.
+          en: The local packet filter blocks incoming and outgoing connections that are not explicitly allowed; services reach only the ports they need, outgoing rules are bound to their account.
+        operator:
+          de: Prüfung der zugelassenen Quellen
+          en: Review of the allowed sources
+      - id: A21
+        level: S
+        chapters: [overview, changes, files]
+        system:
+          de: Diese Dokumentation wird vom System selbst erhoben und kann jederzeit neu erstellt werden.
+          en: This documentation is collected by the system itself and can be created again at any time.
+        operator:
+          de: Ablage der Dokumentation, Beschreibung der betrieblichen Aufgaben
+          en: Filing of the documentation, description of the operational tasks
+      - id: A23
+        level: S
+        chapters: [logging, function]
+        system:
+          de: Tägliche Zusammenfassung und sofortige Meldung von Störungen und ihrem Ende per E-Mail und Hinweise auf Fehler, ablaufende Zertifikate und Auffälligkeiten, sofern eingeschaltet. Unter gateOS lesender Zugriff für Überwachungssysteme über SNMP, sofern eingeschaltet
+          en: Daily summary and immediate reports of faults and their end by e-mail and notices of errors, expiring certificates and anomalies, if switched on. On gateOS read-only access for monitoring systems through SNMP, if switched on
+        operator:
+          de: Einbindung in die zentrale Überwachung, auch für den Ausfall des ganzen Systems
+          en: Integration into central monitoring, also for a failure of the whole system
+  - id: SYS.1.3
+    title: Server unter Linux und Unix
+    requirements:
+      - id: A2
+        level: B
+        platform: true
+        chapters: [users]
+        system:
+          de: Konten, Benutzernummern und Gruppen sind vollständig aufgeführt.
+          en: Accounts, user IDs and groups are listed completely.
+        operator:
+          de: Abgleich mit den systemübergreifenden Vorgaben
+          en: Comparison with the specifications across systems
+      - id: A4
+        level: B
+        platform: true
+        chapters: [hardening]
+        system:
+          de: OpenBSD setzt Speicherschutz und Adressverwürfelung standardmäßig ein; der Webdienst ist zusätzlich durch pledge und unveil begrenzt.
+          en: OpenBSD uses memory protection and address randomisation by default; the web service is additionally limited by pledge and unveil.
+        operator:
+          de: Keine Abschaltung der Schutzmechanismen durch eigene Anpassungen
+          en: No deactivation of the protection mechanisms by own modifications
+      - id: A5
+        level: B
+        platform: true
+        chapters: [services, changes]
+        system:
+          de: Pakete und Systemkorrekturen werden nur mit gültiger Signatur installiert. Die Vertrauensanker sind aufgeführt.
+          en: Packages and system patches are installed only with a valid signature. The trust anchors are listed.
+        operator:
+          de: Keine Installation von Software aus anderen Quellen
+          en: No installation of software from other sources
+      - id: A8
+        level: S
+        platform: true
+        chapters: [access, users, files]
+        system:
+          de: Fernzugriff auf das Betriebssystem ausschließlich über SSH; Schlüssel des Systems und der Konten sind dokumentiert. Der andere Knoten eines Paares hat ein eigenes Konto, das nur einen festen Befehl ausführen kann. Darüber werden auch Administratorkonten und Zugriffslisten abgeglichen.
+          en: Remote access to the operating system exclusively over SSH; the keys of the system and the accounts are documented. The other node of a pair has an account of its own that can only run one fixed command. Administrator accounts and access lists are kept equal through it as well.
+        operator:
+          de: Prüfung der Fingerabdrücke bei der ersten Verbindung, Verwaltung der privaten Schlüssel
+          en: Check of the fingerprints on the first connection, management of the private keys
+      - id: A10
+        level: S
+        chapters: [hardening, users]
+        system:
+          de: Der Webdienst läuft mit eigenem Konto ohne Root-Rechte und sieht nur festgelegte Dateien; privilegierte Vorgänge sind einzeln freigegeben.
+          en: The web service runs under its own account without root privileges and sees only defined files; privileged operations are allowed individually.
+        operator:
+          de: Prüfung eigener Ergänzungen der doas-Regeln
+          en: Review of own additions to the doas rules
+  - id: NET.1.1
+    title: Netzarchitektur und -design
+    requirements:
+      - id: A2
+        level: B
+        platform: true
+        chapters: [network]
+        system:
+          de: Schnittstellen, Adressen und Routen dieses Systems sind dokumentiert.
+          en: Interfaces, addresses and routes of this system are documented.
+        operator:
+          de: Netzplan und Dokumentation des gesamten Netzes
+          en: Network plan and documentation of the whole network
+      - id: A21
+        level: S
+        platform: true
+        chapters: [network, access]
+        system:
+          de: Verwaltung und Dienste können auf getrennte Schnittstellen und Routing-Domains gelegt werden. Die tatsächliche Aufteilung zeigt das Kapitel Netz.
+          en: Management and services can be placed on separate interfaces and routing domains. The network chapter shows the actual assignment.
+        operator:
+          de: Betrieb eines getrennten Managementnetzes, Bewertung der tatsächlichen Aufteilung
+          en: Operation of a separate management network, assessment of the actual assignment
+  - id: NET.3.2
+    title: Firewall
+    requirements:
+      - id: A3
+        level: B
+        platform: true
+        chapters: [access, files]
+        system:
+          de: Der Paketfilter dieses Systems schützt das System selbst, ein- und ausgehend; Regeln und zugelassener ausgehender Verkehr sind dokumentiert.
+          en: The packet filter of this system protects the system itself, incoming and outgoing; the rules and the allowed outgoing traffic are documented.
+        operator:
+          de: Paketfilter an den Netzübergängen
+          en: Packet filters at the network boundaries
+      - id: A6
+        level: B
+        chapters: [access]
+        system:
+          de: Verwaltung der Weboberfläche verschlüsselt über HTTPS an einer festlegbaren Adresse. Einmalcodes als zweiter Faktor sind je Konto einschaltbar.
+          en: Encrypted management of the web interface over HTTPS on a configurable address. One-time codes as a second factor can be switched on for each account.
+        operator:
+          de: Beschränkung der Quellen auf die Arbeitsplätze der Administration
+          en: Restriction of the sources to the workstations of the administration
+      - id: A7
+        level: B
+        platform: true
+        chapters: [users]
+        system:
+          de: Das System ist an der Konsole unabhängig von der Weboberfläche administrierbar.
+          en: The system can be administered at the console independently of the web interface.
+        operator:
+          de: Regelung und Erprobung des Notfallzugriffs
+          en: Rules for and rehearsal of emergency access
+      - id: A10
+        level: B
+        platform: true
+        chapters: [files]
+        system:
+          de: Der Paketfilter setzt Fragmente vor der Prüfung zusammen (set reassemble).
+          en: The packet filter reassembles fragments before checking them (set reassemble).
+        operator:
+          de: Einstellung an vorgelagerten Paketfiltern
+          en: Setting on upstream packet filters
+      - id: A14
+        level: B
+        chapters: [function, changes, files]
+        system:
+          de: Regelwerk, Konfiguration und Änderungen sind in diesem Dokument enthalten.
+          en: The rules, the configuration and the changes are contained in this document.
+        operator:
+          de: Dokumentation der betrieblichen Aufgaben und der Entscheidungsgründe
+          en: Documentation of the operational tasks and the reasons for decisions
+      - id: A17
+        level: S
+        platform: true
+        chapters: [access, files]
+        system:
+          de: Ohne feste IPv6-Adresse nimmt eine Netzwerkkarte kein IPv6 an; mit ihr gelten dieselben Regeln des Paketfilters wie für IPv4. Autokonfiguration und Weiterleitung sind abgeschaltet.
+          en: A network card without a static IPv6 address accepts no IPv6; with one, the same rules of the packet filter apply as for IPv4. Autoconfiguration and forwarding are switched off.
+        operator:
+          de: Entscheidung über IPv6 im gesamten Netz
+          en: Decision on IPv6 in the whole network
+      - id: A22
+        level: S
+        platform: true
+        chapters: [network]
+        system:
+          de: Die Zeit wird durch ntpd mit den aufgeführten Zeitservern abgeglichen.
+          en: ntpd synchronises the time with the listed time servers.
+        operator:
+          de: Bereitstellung vertrauenswürdiger Zeitserver
+          en: Provision of trustworthy time servers
+      - id: A25
+        level: H
+        platform: true
+        chapters: [hardening, files]
+        system:
+          de: Prüfsummen der Konfigurationsdateien sind dokumentiert; die Regeldateien des Paketfilters werden mit der Vorlage verglichen.
+          en: Checksums of the configuration files are documented; the rule files of the packet filter are compared with the template.
+        operator:
+          de: Regelmäßiger Vergleich aufeinanderfolgender Dokumentationen
+          en: Regular comparison of successive documentations
+  - id: OPS.1.1.2
+    title: Ordnungsgemäße IT-Administration
+    requirements:
+      - id: A5
+        level: B
+        chapters: [changes, users]
+        system:
+          de: Änderungen über die Weboberfläche werden mit persönlichem Konto, Zeitpunkt und Quelladresse erfasst.
+          en: Changes made in the web interface are recorded with the personal account, time and source address.
+        operator:
+          de: Nachweis der Tätigkeiten an der Konsole, Verzicht auf gemeinsam genutzte Konten
+          en: Evidence of activities at the console, no shared accounts
+      - id: A6
+        level: B
+        chapters: [access, users]
+        system:
+          de: Administratives Ändern erfordert eine Rolle mit dem passenden Recht; Systemeinstellungen von gateOS erfordern zusätzlich die erneute Eingabe des Kennworts.
+          en: Administrative changes require a role with the matching right; system settings of gateOS additionally require the password to be entered again.
+        operator:
+          de: Schutz der Arbeitsplätze der Administration
+          en: Protection of the workstations of the administration
+      - id: A11
+        level: S
+        chapters: [changes]
+        system:
+          de: Auszug aus dem Audit-Log für den gewählten Zeitraum
+          en: Excerpt of the audit log for the selected period
+        operator:
+          de: Dokumentation des Anlasses, etwa in einem Ticketsystem
+          en: Documentation of the reason, for example in a ticket system
+      - id: A26
+        level: S
+        chapters: [backup]
+        system:
+          de: Tägliche Sicherung der Datenbank und der Einstellungen, unter gateOS auch als Gesamtsicherung auf einem anderen System, jeweils sofern eingeschaltet
+          en: Daily backup of the database and the settings, with gateOS also as full backup on another system, each if switched on
+        operator:
+          de: Auslagerung der Sicherungen
+          en: Transfer of the backups to another place
+      - id: A28
+        level: S
+        chapters: [changes, logging]
+        system:
+          de: Das Audit-Log bietet in der Weboberfläche keine Funktion zum Ändern oder Löschen einzelner Einträge.
+          en: The web interface offers no function to change or delete individual entries of the audit log.
+        operator:
+          de: Regelmäßige Auswertung, Überwachung der Konten mit Root-Rechten
+          en: Regular evaluation, supervision of accounts with root privileges
+  - id: OPS.1.1.3
+    title: Patch- und Änderungsmanagement
+    requirements:
+      - id: A3
+        level: B
+        platform: true
+        chapters: [changes]
+        system:
+          de: Aktualisierungen werden angezeigt und erst nach Bestätigung durch eine Administratorin oder einen Administrator installiert.
+          en: Updates are shown and installed only after confirmation by an administrator.
+        operator:
+          de: Regelung der Zeitfenster und der Freigabe
+          en: Rules for time windows and approval
+      - id: A15
+        level: B
+        platform: true
+        chapters: [overview, changes]
+        system:
+          de: Installierter Stand von Betriebssystem, Systemkorrekturen, Paketen und Produkt ist aufgeführt. Unter gateOS lässt sich eine Stückliste der Software im Format CycloneDX herunterladen.
+          en: The installed versions of the operating system, system patches, packages and product are listed. On gateOS a bill of materials of the software can be downloaded in the format CycloneDX.
+        operator:
+          de: Zeitnahe Bewertung und Installation verfügbarer Aktualisierungen
+          en: Timely assessment and installation of available updates
+      - id: A10
+        level: S
+        platform: true
+        chapters: [services, changes]
+        system:
+          de: Die Signatur jeder Aktualisierung wird vor der Installation mit den aufgeführten Schlüsseln geprüft.
+          en: The signature of every update is verified with the listed keys before installation.
+        operator:
+          de: Abgleich der Schlüssel mit den veröffentlichten Werten
+          en: Comparison of the keys with the published values
+      - id: A11
+        level: S
+        chapters: [changes]
+        system:
+          de: Änderungen am System über die Weboberfläche und Aktualisierungen stehen im Audit-Log.
+          en: Changes to the system made in the web interface and updates are in the audit log.
+        operator:
+          de: Dokumentation von Anlass, Test und Freigabe
+          en: Documentation of the reason, test and approval
+  - id: OPS.1.1.5
+    title: Protokollierung
+    requirements:
+      - id: A4
+        level: B
+        platform: true
+        chapters: [network]
+        system:
+          de: Zeitserver und Zustand der Synchronisierung sind dokumentiert.
+          en: The time servers and the state of synchronisation are documented.
+        operator:
+          de: Einheitliche Zeitquelle für alle Systeme
+          en: Uniform time source for all systems
+      - id: A10
+        level: S
+        chapters: [users, logging]
+        system:
+          de: Protokolle sind nur für angemeldete Benutzer einsehbar und in der Weboberfläche nicht änderbar.
+          en: Logs are visible to signed-in users only and cannot be changed in the web interface.
+        operator:
+          de: Beschränkung der Konten mit Zugriff auf Protokolldaten
+          en: Restriction of the accounts with access to log data
+  - id: CON.1
+    title: Kryptokonzept
+    requirements:
+      - id: A4
+        level: B
+        platform: true
+        chapters: [services, users]
+        system:
+          de: Zertifikate, SSH-Schlüssel und Vertrauensanker sind mit Fingerabdruck aufgeführt; private Schlüssel sind nicht enthalten.
+          en: Certificates, SSH keys and trust anchors are listed with their fingerprints; private keys are not included.
+        operator:
+          de: Regelung von Erzeugung, Verteilung, Austausch und Sperrung der Schlüssel
+          en: Rules for the creation, distribution, replacement and revocation of keys
+      - id: A19
+        level: S
+        chapters: [services, function]
+        system:
+          de: Zertifikate mit Verfahren, Aussteller und Gültigkeit als Beitrag zum Kataster
+          en: Certificates with their algorithm, issuer and validity as a contribution to the inventory
+        operator:
+          de: Führung des Katasters für alle Systeme
+          en: Maintenance of the inventory for all systems
+  - id: CON.3
+    title: Datensicherungskonzept
+    requirements:
+      - id: A2
+        level: B
+        chapters: [backup]
+        system:
+          de: Umfang, Zeitplan und Anzahl der aufbewahrten Stände der Sicherung sind dokumentiert.
+          en: The scope, schedule and number of copies of the backup are documented.
+        operator:
+          de: Kopie auf ein getrenntes Medium, unter gateOS über die externe Sicherung; die Sicherung auf demselben System genügt nicht.
+          en: Copy to a separate medium, with gateOS through the backup on another system; the backup on the same system is not sufficient.
+      - id: A5
+        level: B
+        chapters: [backup]
+        system:
+          de: Tägliche Sicherung des Produkts, sofern eingeschaltet; ein Fehler wird angezeigt.
+          en: Daily backup of the product, if switched on; an error is shown.
+        operator:
+          de: Überwachung der Sicherungen
+          en: Supervision of the backups
+      - id: A14
+        level: B
+        platform: true
+        chapters: [backup]
+        system:
+          de: Die Gesamtsicherung ist verschlüsselt. Bei der externen Sicherung kennt das System nur den öffentlichen Schlüssel; der Hostschlüssel des Servers ist fest hinterlegt.
+          en: The full backup is encrypted. For the backup on another system the system only knows the public key; the host key of the server is recorded.
+        operator:
+          de: Schutz der ausgelagerten Kopien vor Zugriff und Überschreiben, Verwahrung des Kennworts
+          en: Protection of the copies stored elsewhere against access and overwriting, safekeeping of the password
+      - id: A15
+        level: B
+        chapters: [backup]
+        system:
+          de: Die Wiederherstellung ist im Handbuch beschrieben.
+          en: Recovery is described in the manual.
+        operator:
+          de: Regelmäßiger Test der Wiederherstellung mit Nachweis
+          en: Regular recovery test with evidence
+  - id: ORP.4
+    title: Identitäts- und Berechtigungsmanagement
+    requirements:
+      - id: A2
+        level: B
+        chapters: [users, changes]
+        system:
+          de: Anlegen, Ändern und Löschen von Konten der Weboberfläche werden im Audit-Log erfasst.
+          en: The creation, change and deletion of accounts of the web interface are recorded in the audit log.
+        operator:
+          de: Antrags- und Genehmigungsverfahren
+          en: Request and approval procedure
+      - id: A3
+        level: B
+        chapters: [users]
+        system:
+          de: Alle Konten sind mit Rolle und Zugang zum Betriebssystem aufgeführt.
+          en: All accounts are listed with their role and access to the operating system.
+        operator:
+          de: Zuordnung der Konten zu Personen, regelmäßige Prüfung
+          en: Assignment of the accounts to persons, regular review
+      - id: A4
+        level: B
+        chapters: [users]
+        system:
+          de: Feste Rollen für Systemverwaltung, Regelverwaltung, Freigabe, Revision und Betrachter neben dem Administrator; Zugang zum Betriebssystem wird je Person gesondert erteilt.
+          en: Fixed roles for system administration, rule administration, approval, audit and viewer besides the administrator; access to the operating system is granted separately per person.
+        operator:
+          de: Festlegung unvereinbarer Aufgaben und Vergabe der Rollen an verschiedene Personen
+          en: Definition of incompatible tasks, roles given to different persons
+      - id: A22
+        level: B
+        chapters: [users]
+        system:
+          de: Die Mindestlänge der Kennwörter ist einstellbar und dokumentiert.
+          en: The minimum length of passwords is configurable and documented.
+        operator:
+          de: Vorgaben zur Kennwortqualität
+          en: Specifications for password quality
+      - id: A23
+        level: B
+        chapters: [access, users]
+        system:
+          de: Kennwörter der Weboberfläche werden nur als bcrypt-Hash gespeichert; Fehlversuche werden verzögert und im Audit-Log erfasst, die Wartezeit je Konto wächst.
+          en: Passwords of the web interface are stored only as bcrypt hash; failed attempts are delayed and recorded in the audit log, the wait for an account grows.
+        operator:
+          de: Regelung zum Umgang mit bekannt gewordenen Kennwörtern
+          en: Rules for dealing with disclosed passwords
+      - id: A21
+        level: H
+        chapters: [users]
+        system:
+          de: Weboberfläche mit Einmalcodes (TOTP) als zweitem Faktor, je Konto einschaltbar, nicht erzwungen und nicht phishing-resistent. SSH lässt sich auf Schlüssel beschränken, auch auf FIDO2-Token.
+          en: Web interface with one-time codes (TOTP) as a second factor, switched on for each account, not enforced and not resistant to phishing. SSH can be limited to keys, also on FIDO2 tokens.
+        operator:
+          de: Einschalten für alle Konten vorgeben und prüfen, Bewertung bei erhöhtem Schutzbedarf
+          en: Require and check it for all accounts, assessment for an increased protection need

@@ -1,0 +1,43 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+<header class="page-head">
+  <h1>{{.L.T "networks.title"}}</h1>
+  {{if and .User.MayApprove $d.Groups}}
+  <div class="head-actions"><details class="head-menu" id="add">
+    <summary class="button primary">{{.L.T "networks.add"}}</summary>
+    <div class="head-panel"><form class="stack" method="post" action="/networks">{{template "csrf" .}}
+      <label>{{.L.T "networks.network"}} <input type="text" name="network" required maxlength="43" class="mono" spellcheck="false" placeholder="192.0.2.0/24"></label>
+      <p class="hint">{{.L.T "networks.network_hint"}}</p>
+      <label>{{.L.T "networks.name"}} <input type="text" name="name" maxlength="64"></label>
+      {{template "networkgroups" (valuectx . $d.Preselected)}}
+      <label>{{.L.T "networks.excluded"}} <textarea name="excluded" rows="2" class="mono" spellcheck="false"></textarea></label>
+      <p class="hint">{{.L.T "networks.excluded_hint"}}</p>
+      {{template "ttlfields" .}}
+      <div class="buttons"><button class="primary">{{.L.T "networks.add"}}</button></div>
+    </form></div>
+  </details></div>
+  {{end}}
+</header>
+<p class="hint">{{.L.T "networks.intro"}}</p>
+{{if not $d.Groups}}<p class="hint">{{.L.T "networks.no_groups"}}</p>{{end}}
+<div class="table-wrap">
+{{if $d.Rows}}
+<table class="hosts">
+  <thead><tr><th>{{.L.T "networks.network"}}</th><th>{{.L.T "networks.groups"}}</th><th>{{.L.T "networks.approval"}}</th><th class="num">{{.L.T "networks.seen"}}</th></tr></thead>
+  <tbody>
+  {{range $d.Rows}}
+    <tr>
+      <td><a class="host-name{{if not .Name}} mono{{end}}" href="/networks/{{.ID}}">{{.DisplayName}}</a>
+        <div class="sub">{{if .Name}}<span class="mono">{{.Prefix}}</span>{{end}}{{with len .Excluded}} · {{$.L.T "networks.excluded_count" .}}{{end}}</div>
+        {{with .Overlaps}}<div class="sub">{{$.L.T "networks.overlaps" .}}</div>{{end}}</td>
+      <td>{{range .Groups}}<a class="chip" href="/groups/{{.ID}}">{{.Name}}</a> {{else}}<span class="chip warn">–</span>{{end}}</td>
+      <td class="nowrap">{{template "networkapproval" (valuectx $ .)}}</td>
+      <td class="num">{{.Seen}}</td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}<p class="empty">{{.L.T "networks.none"}}</p>{{end}}
+</div>
+{{end}}

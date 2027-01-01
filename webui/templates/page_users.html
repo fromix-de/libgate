@@ -1,0 +1,73 @@
+{{define "content"}}
+{{with .Data.Error}}<div class="flash error" role="alert">{{$.L.T "settings.invalid"}} <span class="mono">{{.}}</span></div>{{end}}
+<form class="card" id="new-user" method="post" action="/users" data-reauth="{{.L.T "user.create_question"}}" data-reauth-field="current_password">{{template "csrf" .}}
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "user.new"}}<span class="note">{{.L.T "user.new_hint"}}</span></th></tr>
+      <tr><th scope="row"><label for="new-username">{{.L.T "user.username"}}</label><span class="note">{{.L.T "user.username_hint"}}</span></th>
+        <td><input type="text" id="new-username" name="username" required maxlength="32" autocomplete="off" spellcheck="false" class="mono"></td></tr>
+      <tr><th scope="row"><label for="new-password">{{.L.T "user.password"}}</label></th>
+        <td><input type="password" id="new-password" name="password" required autocomplete="new-password"></td></tr>
+      <tr><th scope="row">{{.L.T "user.roles"}}<span class="note">{{.L.T "user.role_hint"}}</span></th>
+        <td><div class="role-list" role="group" aria-label="{{.L.T "user.roles"}}">{{range .Data.Roles}}{{if .Allowed}}<label class="choice"><input type="checkbox" name="role" value="{{.Role}}" id="new-role-{{.Role}}"><span>{{$.L.T (printf "role.%s" .Role)}}<span class="note">{{$.L.T (printf "role.%s.hint" .Role)}}</span></span></label>{{end}}{{end}}</div></td></tr>
+      {{if and .Data.SystemAccounts .User.IsAdmin}}
+      <tr><th scope="row"><label for="new-system">{{.L.T "user.system_account"}}</label><span class="note">{{.L.T "user.system_account_hint"}}</span></th>
+        <td><input type="checkbox" id="new-system" name="system_account" value="1" data-requires="new-role-admin"></td></tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{.ReauthFields "current_password"}}
+  <div class="save-bar"><p class="hint">{{.L.T "user.immediate_hint"}}</p><button class="primary">{{.L.T "user.create"}}</button></div>
+</form>
+<section class="card">
+<div class="section-head"><h2>{{.L.T "user.list"}}</h2></div>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">{{.L.T "user.username"}}</th><th scope="col">{{.L.T "user.roles"}}</th><th scope="col">{{.L.T "factor.title"}}</th><th scope="col">{{.L.T "rule.created"}}</th><th scope="col"><span class="visually-hidden">{{.L.T "table.actions"}}</span></th></tr></thead>
+  <tbody>
+  {{range .Data.Users}}
+    {{$user := .}}{{$managed := $.User.MayGive .Roles}}
+    <tr>
+      <td class="mono">{{.Username}}</td>
+      <td>{{if .Directory}}{{$.RoleNames .Roles}} <span class="sub">{{$.L.T "user.directory"}}</span>
+        {{else if not $managed}}{{$.RoleNames .Roles}} <span class="sub">{{$.L.T "user.beyond"}}</span>
+        {{else}}<details class="row-edit"><summary><span>{{$.RoleNames .Roles}}</span> <span class="button small">{{$.L.T "user.change"}}</span></summary>
+        <form method="post" action="/users/{{.ID}}" data-reauth="{{$.L.T "user.update_question" .Username}}" data-reauth-field="current_password">{{template "csrf" $}}
+          <div class="role-list" role="group" aria-label="{{$.L.T "user.roles"}} {{.Username}}">{{range $.Data.Roles}}{{if .Allowed}}<label class="choice"><input type="checkbox" name="role" value="{{.Role}}"{{if $user.Roles.Has .Role}} checked{{end}}><span>{{$.L.T (printf "role.%s" .Role)}}</span></label>{{end}}{{end}}</div>
+          <input type="password" name="password" placeholder="{{$.L.T "user.new_password"}}" aria-label="{{$.L.T "user.reset_password"}} {{.Username}}" autocomplete="new-password">
+          {{$.ReauthFields "current_password"}}
+          <button>{{$.L.T "action.save"}}</button>
+        </form></details>{{end}}
+      </td>
+      <td>{{if .SecondFactor}}{{$.L.T "factor.state_on"}}
+        {{if $managed}}<form class="inline" method="post" action="/users/{{.ID}}/second-factor/reset" data-reauth="{{$.L.T "user.factor_reset_question" .Username}}">{{template "csrf" $}}{{$.ReauthFields "password"}}<button>{{$.L.T "user.factor_reset"}}</button></form>{{end}}
+        {{else}}{{$.L.T "factor.state_off"}}{{end}}</td>
+      <td>{{datetime .CreatedAt}}</td>
+      <td class="actions">{{if and $managed (ne .ID $.User.ID)}}
+        <form method="post" action="/users/{{.ID}}/delete" data-reauth="{{$.L.T "user.delete_question" .Username}}" data-reauth-field="current_password">{{template "csrf" $}}{{$.ReauthFields "current_password"}}
+          <button>{{$.L.T "action.delete"}}</button>
+        </form>{{end}}
+      </td>
+    </tr>
+  {{end}}
+  </tbody>
+</table></div>
+</section>
+<form method="post" action="/settings/passwords" class="card" data-draft>{{template "csrf" .}}<input type="hidden" name="_draft" value="1"><input type="hidden" name="_title" value="{{.L.T "settings.passwords"}}">
+  <details class="advanced">{{.Advanced}}
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr><th scope="row"><label for="min_password_length">{{.L.T "settings.min_password_length"}}</label><span class="note">{{.L.T "settings.note.min_password_length"}}</span></th>
+        <td><input type="number" id="min_password_length" data-default="{{.Data.Defaults.Auth.MinPasswordLength}}" name="min_password_length" value="{{.Data.Values.Auth.MinPasswordLength}}" min="1" step="1" inputmode="numeric" required class="num"> <span class="unit">{{.L.T "unit.chars"}}</span></td></tr>
+      <tr><th scope="row"><label for="session_idle">{{.L.T "settings.session_idle"}}</label><span class="note">{{.L.T "settings.note.session_idle"}}</span></th>
+        <td><input type="number" id="session_idle" data-default="{{.Data.IdleMinutes .Data.Defaults}}" name="session_idle" value="{{.Data.IdleMinutes .Data.Values}}" min="1" max="720" step="1" inputmode="numeric" required class="num"> <span class="unit">{{.L.T "unit.minutes"}}</span></td></tr>
+      <tr><th scope="row"><label for="session_max">{{.L.T "settings.session_max"}}</label><span class="note">{{.L.T "settings.note.session_max"}}</span></th>
+        <td><input type="number" id="session_max" data-default="{{.Data.MaxHours .Data.Defaults}}" name="session_max" value="{{.Data.MaxHours .Data.Values}}" min="1" max="168" step="1" inputmode="numeric" required class="num"> <span class="unit">{{.L.T "unit.hours"}}</span></td></tr>
+    </tbody>
+  </table>
+  </details>
+  {{template "savebar" .}}
+</form>
+{{if .Data.SystemAccounts}}<p class="hint">{{.L.T "user.system_accounts_link"}} <a href="/modules/system/accounts">{{.L.T "system.accounts"}}</a></p>{{end}}
+{{end}}
